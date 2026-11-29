@@ -7,6 +7,7 @@ import { fechaHoraCorta } from '../utils/format.js';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 import FotoMascota from '../components/FotoMascota.jsx';
+import ConsultasEnCurso from '../components/consulta/ConsultasEnCurso.jsx';
 
 const POR_PAGINA = 20;
 
@@ -96,6 +97,8 @@ export default function Consultas() {
           </Link>
         )}
       </div>
+
+      {esVeterinario && <ConsultasEnCurso />}
 
       <div className="filtros-consultas">
         <input

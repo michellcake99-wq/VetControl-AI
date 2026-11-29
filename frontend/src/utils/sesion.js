@@ -44,11 +44,15 @@ export function guardarSesion({ token, usuario }) {
   }
 }
 
-/** Actualiza el nombre y apellido guardados en la sesión (para que la barra y el menú lo muestren al instante). */
+/** Se dispara cuando cambian los datos del usuario guardados en la sesión (nombre, foto…). */
+export const EVENTO_SESION = 'vetcontrol:sesion';
+
+/** Actualiza nombre, apellido o foto guardados en la sesión; la barra y el menú lo muestran al instante. */
 export function actualizarUsuarioSesion(cambios) {
   const sesion = obtenerSesion();
   if (sesion)
     guardarSesion({ ...sesion, usuario: { ...sesion.usuario, ...cambios } });
+  window.dispatchEvent(new Event(EVENTO_SESION));
 }
 
 export function cerrarSesion() {

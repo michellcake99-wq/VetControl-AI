@@ -46,3 +46,47 @@ export async function reducirImagen(archivo, lado = 400, calidad = 0.82) {
     URL.revokeObjectURL(url);
   }
 }
+
+// El servidor acepta hasta 400 KB de texto por imagen de fondo
+const MAX_FONDO = 380000;
+
+/**
+ * Prepara una imagen para usarla de fondo del chat: la reduce a máximo `ancho` píxeles de ancho
+ * (sin recortarla) y la convierte a JPEG; si todavía pesa mucho, baja la calidad hasta que quepa.
+ * @returns {Promise<string>} data URL "data:image/jpeg;base64,…"
+ */
+export async function reducirFondo(archivo, ancho = 1280) {
+  if (!TIPOS.includes(archivo.type)) {
+    throw new Error('La imagen debe ser JPG, PNG o WebP.');
+  }
+  if (archivo.size > MAX_ORIGINAL) {
+    throw new Error('La imagen pesa más de 10 MB. Elige una más liviana.');
+  }
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = await new Promise((resolver, rechazar) => {
+      const imagen = new Image();
+      imagen.onload = () => resolver(imagen);
+      imagen.onerror = () => rechazar(new Error('No se pudo leer la imagen.'));
+      imagen.src = url;
+    });
+    let escala = Math.min(1, ancho / Math.max(img.width, img.height));
+    for (let intento = 0; intento < 6; intento++) {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.max(1, Math.round(img.width * escala));
+      lienzo.height = Math.max(1, Math.round(img.height * escala));
+      const ctx = lienzo.getContext('2d');
+      ctx.fillStyle = '#ffffff'; // fondo blanco para PNG con transparencia
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      const resultado = lienzo.toDataURL('image/jpeg', 0.72);
+      if (resultado.length <= MAX_FONDO) return resultado;
+      escala *= 0.75; // más pequeña hasta que quepa
+    }
+    throw new Error(
+      'No se pudo reducir lo suficiente. Prueba con otra imagen.'
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

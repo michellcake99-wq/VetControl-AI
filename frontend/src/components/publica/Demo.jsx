@@ -224,12 +224,7 @@ export default function Demo() {
             <section className="lp-app-hola">
               <div className="lp-app-hola__texto">
                 <p className="lp-app-hola__fecha">{fechaLarga()}</p>
-                <h3>
-                  ¡Hola, {d.cuenta.nombre}!{' '}
-                  <span className="lp-app-hola__mano" aria-hidden="true">
-                    👋
-                  </span>
-                </h3>
+                <h3>¡Hola, {d.cuenta.nombre}!</h3>
                 <p className="lp-app-hola__lema">{d.lema}</p>
                 <p className="lp-app-hola__sub">{d.subtitulo}</p>
               </div>

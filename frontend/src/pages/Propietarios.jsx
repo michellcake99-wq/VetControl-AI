@@ -245,7 +245,11 @@ export default function Propietarios() {
                       className={`avatar-iniciales avatar-iniciales--${COLORES_AVATAR[p.id_propietario % COLORES_AVATAR.length]}`}
                       aria-hidden="true"
                     >
-                      {iniciales(p)}
+                      {p.foto ? (
+                        <img className="avatar__img" src={p.foto} alt="" />
+                      ) : (
+                        iniciales(p)
+                      )}
                     </span>
                     <div className="tarjeta-propietario__nombre">
                       <h2>

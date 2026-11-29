@@ -6,7 +6,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, MessageCircle, Plus, SendHorizontal } from 'lucide-react';
+import {
+  ArrowLeft,
+  MessageCircle,
+  Palette,
+  Plus,
+  SendHorizontal,
+} from 'lucide-react';
 import {
   chatApi,
   conectarChat,
@@ -17,12 +23,23 @@ import { estadoHorario, textoProximaAtencion } from '../utils/atencion.js';
 import {
   cambiaDeDia,
   etiquetaDia,
-  fechaCompleta,
-  fechaDeLista,
   formatoHoraChat,
   ordenarConversaciones,
 } from '../utils/fechasChat.js';
 import EstadoAtencion from '../components/EstadoAtencion.jsx';
+import BarraListaChat from '../components/chat/BarraListaChat.jsx';
+import ItemConversacion from '../components/chat/ItemConversacion.jsx';
+import Avatar from '../components/Avatar.jsx';
+import PanelPersonalizar from '../components/chat/PanelPersonalizar.jsx';
+import {
+  estiloPersonalizado,
+  PREFERENCIAS_POR_DEFECTO,
+} from '../utils/chatPersonalizacion.js';
+import {
+  agruparPorMascota,
+  contarPestanas,
+  filtrarPorPestana,
+} from '../utils/organizarChat.js';
 import './Chat.css';
 
 // Ep8-Hu1: envío de mensajes entre propietario y veterinario
@@ -72,6 +89,13 @@ function SalaChat({ token, yo }) {
   const [ahora, setAhora] = useState(() => new Date());
   // Avisos de «fuera de horario» que se muestran justo después del mensaje enviado
   const [avisos, setAvisos] = useState({});
+  // Mejoras del chat: personalización guardada en la cuenta y organización de la lista
+  const [preferencias, setPreferencias] = useState(PREFERENCIAS_POR_DEFECTO);
+  const [personalizando, setPersonalizando] = useState(false);
+  const [pestana, setPestana] = useState('todas');
+  const [busqueda, setBusqueda] = useState('');
+  // Ids de las conversaciones que coinciden con la búsqueda (el servidor también mira dentro de los mensajes)
+  const [coincidencias, setCoincidencias] = useState(null);
 
   const socketRef = useRef(null);
   const listaMensajesRef = useRef(null);
@@ -82,6 +106,8 @@ function SalaChat({ token, yo }) {
   // Ep8-Hu2: los listeners del socket se crean una sola vez y necesitan los datos actuales
   const conversacionesRef = useRef([]);
   const mensajesRef = useRef([]);
+  const busquedaRef = useRef('');
+  const peticionBusqueda = useRef(0);
   useEffect(() => {
     conversacionesRef.current = conversaciones;
     mensajesRef.current = mensajes;
@@ -95,6 +121,19 @@ function SalaChat({ token, yo }) {
         .catch((e) => setError(e.message)),
     []
   );
+
+  // Lupa: pide al servidor las conversaciones que coinciden y se queda con sus ids
+  const buscar = useCallback(async (texto) => {
+    const numero = ++peticionBusqueda.current;
+    try {
+      const lista = await chatApi.conversaciones(texto);
+      // Si mientras tanto el texto cambió, esta respuesta ya no sirve
+      if (numero === peticionBusqueda.current)
+        setCoincidencias(lista.map((c) => c.id_conversacion));
+    } catch (e) {
+      if (numero === peticionBusqueda.current) setError(e.message);
+    }
+  }, []);
 
   const abrir = useCallback(async (id) => {
     activaRef.current = id;
@@ -154,6 +193,7 @@ function SalaChat({ token, yo }) {
       // Al (re)conectar se pide todo de nuevo: pudo cambiar algo mientras no había conexión
       setPresencia({});
       cargarConversaciones();
+      if (busquedaRef.current) buscar(busquedaRef.current);
       // Ep8-Hu2: se recupera lo que llegó mientras no había conexión
       const id = activaRef.current;
       if (id) {
@@ -181,6 +221,8 @@ function SalaChat({ token, yo }) {
       const esMio = m.id_remitente === yo.id_usuario;
       const abierta = m.id_conversacion === activaRef.current;
 
+      // Un mensaje nuevo saca la conversación del archivo (el servidor lo hace para los dos participantes)
+      if (busquedaRef.current) buscar(busquedaRef.current);
       if (abierta) {
         const lista = listaMensajesRef.current;
         const cerca =
@@ -207,6 +249,7 @@ function SalaChat({ token, yo }) {
               ? {
                   ...c,
                   ultimo_mensaje: m,
+                  archivada: false,
                   no_leidos: abierta || esMio ? c.no_leidos : c.no_leidos + 1,
                 }
               : c
@@ -230,12 +273,28 @@ function SalaChat({ token, yo }) {
     });
 
     return () => socket.disconnect();
-  }, [token, yo.id_usuario, cargarConversaciones]);
+  }, [token, yo.id_usuario, cargarConversaciones, buscar]);
   // El horario de atención se vuelve a evaluar cada 30 segundos (por si empieza o termina mientras tanto)
   useEffect(() => {
     const t = setInterval(() => setAhora(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
+  // Mejoras del chat: fondo, color de burbujas y agrupación guardados en la cuenta
+  useEffect(() => {
+    chatApi
+      .preferencias()
+      .then(setPreferencias)
+      .catch(() => {}); // si falla se usan las opciones predeterminadas
+  }, []);
+  // Lupa: espera un instante después de escribir para no pedir datos en cada letra
+  const textoBusqueda = busqueda.trim();
+  useEffect(() => {
+    busquedaRef.current = textoBusqueda;
+    peticionBusqueda.current++; // cualquier respuesta anterior queda descartada
+    if (!textoBusqueda) return;
+    const espera = setTimeout(() => buscar(textoBusqueda), 300);
+    return () => clearTimeout(espera);
+  }, [textoBusqueda, buscar]);
   // Al abrir o enviar se muestra el último mensaje; al cargar mensajes antiguos
   // se mantiene a la vista lo que el usuario estaba leyendo.
   useLayoutEffect(() => {
@@ -280,7 +339,51 @@ function SalaChat({ token, yo }) {
     }
   }
 
+  // Mejoras del chat: el cambio se ve al instante y, si no se pudo guardar, se vuelve a lo anterior
+  async function cambiarPreferencias(cambios) {
+    const anteriores = preferencias;
+    setPreferencias({ ...preferencias, ...cambios });
+    try {
+      setPreferencias(await chatApi.guardarPreferencias(cambios));
+      setError('');
+    } catch (e) {
+      setPreferencias(anteriores);
+      setError(e.message);
+    }
+  }
+  // Fijar y archivar solo cambian lo que ve quien lo hace
+  async function cambiarEstado(c, campo, valor) {
+    const llamada = campo === 'fijada' ? chatApi.fijar : chatApi.archivar;
+    try {
+      const r = await llamada(c.id_conversacion, valor);
+      setConversaciones((cs) =>
+        ordenarConversaciones(
+          cs.map((x) =>
+            x.id_conversacion === c.id_conversacion
+              ? { ...x, fijada: r.fijada, archivada: r.archivada }
+              : x
+          )
+        )
+      );
+      setError('');
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  const fijar = (c) => cambiarEstado(c, 'fijada', !c.fijada);
+  const archivar = (c) => cambiarEstado(c, 'archivada', !c.archivada);
+
   const conversacion = conversaciones.find((c) => c.id_conversacion === activa);
+  // Lista que se ve: primero lo que coincide con la lupa y luego la pestaña elegida
+  const coincide = textoBusqueda && coincidencias && new Set(coincidencias);
+  const resultadoBusqueda = coincide
+    ? conversaciones.filter((c) => coincide.has(c.id_conversacion))
+    : conversaciones;
+  const conteo = contarPestanas(resultadoBusqueda);
+  const visibles = filtrarPorPestana(resultadoBusqueda, pestana);
+  const grupos = preferencias.agrupar_por_mascota
+    ? agruparPorMascota(visibles)
+    : null;
   const largo = texto.trim().length;
 
   // Ep8-Hu4: estado de atención de cada veterinario (solo lo ve el propietario)
@@ -302,13 +405,31 @@ function SalaChat({ token, yo }) {
       : '';
 
   return (
-    <div className="chat">
+    <div
+      className={`chat${preferencias.fondo_imagen ? ' chat--con-imagen' : ''}`}
+      style={estiloPersonalizado(preferencias)}
+    >
       <header className="chat__cabecera">
         <h1 className="saludo__titulo">Mensajes</h1>
         {conexion !== 'conectado' && (
           <span className="chat__estado" role="status">
             {conexion === 'conectando' ? 'Conectando…' : 'Reconectando…'}
           </span>
+        )}
+        <button
+          type="button"
+          className="chat__personalizar-boton"
+          aria-expanded={personalizando}
+          onClick={() => setPersonalizando((v) => !v)}
+        >
+          <Palette size={16} aria-hidden="true" /> Personalizar
+        </button>
+        {personalizando && (
+          <PanelPersonalizar
+            preferencias={preferencias}
+            onCambiar={cambiarPreferencias}
+            onCerrar={() => setPersonalizando(false)}
+          />
         )}
       </header>
 
@@ -355,54 +476,83 @@ function SalaChat({ token, yo }) {
               onError={setError}
             />
           )}
-          {conversaciones.length === 0 && (
-            <p className="texto-sec chat__sin">Aún no tienes conversaciones.</p>
+          {conversaciones.length > 0 && (
+            <BarraListaChat
+              busqueda={busqueda}
+              onBusqueda={(texto) => {
+                setBusqueda(texto);
+                if (!texto.trim()) setCoincidencias(null);
+              }}
+              pestana={pestana}
+              onPestana={setPestana}
+              conteo={conteo}
+              agrupar={preferencias.agrupar_por_mascota}
+              onAgrupar={(agrupar) =>
+                cambiarPreferencias({ agrupar_por_mascota: agrupar })
+              }
+            />
           )}
-          <ul>
-            {conversaciones.map((c) => (
-              <li key={c.id_conversacion}>
-                <button
-                  type="button"
-                  className={`chat__item${c.id_conversacion === activa ? ' chat__item--activo' : ''}`}
-                  onClick={() => abrir(c.id_conversacion)}
-                >
-                  <span className="chat__item-texto">
-                    <span className="chat__item-fila">
-                      <span className="chat__item-nombre">
-                        {c.nombre_contacto}
-                      </span>
-                      {c.ultimo_mensaje && (
-                        <time
-                          className="chat__item-fecha"
-                          dateTime={c.ultimo_mensaje.fecha_envio}
-                          title={fechaCompleta(c.ultimo_mensaje.fecha_envio)}
-                        >
-                          {fechaDeLista(c.ultimo_mensaje.fecha_envio, ahora)}
-                        </time>
-                      )}
-                    </span>
-                    {c.nombre_mascota && (
-                      <span className="chat__item-mascota">
-                        {c.nombre_mascota}
-                      </span>
-                    )}
-                    <EstadoAtencion estado={estadoDe(c)} ahora={ahora} />
-                    <span className="texto-sec chat__item-ultimo">
-                      {c.ultimo_mensaje?.contenido ?? 'Sin mensajes'}
-                    </span>
-                  </span>
-                  {c.no_leidos > 0 && (
-                    <span
-                      className="chat__no-leidos"
-                      aria-label={`${c.no_leidos} sin leer`}
-                    >
-                      {c.no_leidos}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {visibles.length === 0 && (
+            <p className="texto-sec chat__sin" role="status">
+              {conversaciones.length === 0
+                ? 'Aún no tienes conversaciones.'
+                : textoBusqueda && coincidencias
+                  ? `No hay conversaciones que coincidan con «${textoBusqueda}».`
+                  : pestana === 'sin_leer'
+                    ? 'No tienes conversaciones sin leer.'
+                    : pestana === 'archivadas'
+                      ? 'No tienes conversaciones archivadas.'
+                      : 'No tienes conversaciones en esta bandeja.'}
+            </p>
+          )}
+          <div
+            id="chat-lista-conversaciones"
+            role="tabpanel"
+            aria-labelledby={`chat-pestana-${pestana}`}
+          >
+            {grupos ? (
+              <ul className="chat__grupos">
+                {grupos.map((g) => (
+                  <li key={g.clave} className="chat__grupo">
+                    <h2 className="chat__grupo-titulo">
+                      {g.titulo}
+                      <span>{g.conversaciones.length}</span>
+                    </h2>
+                    <ul>
+                      {g.conversaciones.map((c) => (
+                        <ItemConversacion
+                          key={c.id_conversacion}
+                          conversacion={c}
+                          activa={c.id_conversacion === activa}
+                          estado={estadoDe(c)}
+                          ahora={ahora}
+                          ocultarMascota
+                          onAbrir={abrir}
+                          onFijar={fijar}
+                          onArchivar={archivar}
+                        />
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul>
+                {visibles.map((c) => (
+                  <ItemConversacion
+                    key={c.id_conversacion}
+                    conversacion={c}
+                    activa={c.id_conversacion === activa}
+                    estado={estadoDe(c)}
+                    ahora={ahora}
+                    onAbrir={abrir}
+                    onFijar={fijar}
+                    onArchivar={archivar}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
         </aside>
 
         <section className="chat__panel" aria-label="Conversación">
@@ -426,6 +576,14 @@ function SalaChat({ token, yo }) {
                 >
                   <ArrowLeft size={20} />
                 </button>
+                <Avatar
+                  className="avatar-iniciales avatar-iniciales--teal chat__avatar"
+                  foto={conversacion.foto_contacto}
+                  nombre={conversacion.nombre_contacto}
+                  apellido={
+                    conversacion.nombre_contacto.split(' ').slice(-1)[0]
+                  }
+                />
                 <div>
                   <p className="chat__item-nombre">
                     {conversacion.nombre_contacto}

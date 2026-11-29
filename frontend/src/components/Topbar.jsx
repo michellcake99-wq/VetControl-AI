@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { Bell, Menu } from 'lucide-react';
 import { usuario } from '../data/mockData.js';
 import { api } from '../services/api.js';
-import { iniciales } from '../utils/format.js';
 import { obtenerSesion } from '../utils/sesion.js';
+import { useCuenta } from '../utils/useCuenta.js';
+import { ContenidoAvatar } from './Avatar.jsx';
 
 const PORTAL_POR_ROL = {
   propietario: 'Portal de propietarios',
@@ -41,7 +42,7 @@ function useNoLeidas() {
 
 export default function Topbar({ onAbrirMenu, menuAbierto }) {
   // Datos del usuario que inició sesión (si no hay sesión, se usan los de ejemplo)
-  const cuenta = obtenerSesion()?.usuario ?? usuario;
+  const cuenta = useCuenta() ?? usuario;
   const portal = PORTAL_POR_ROL[cuenta.rol] ?? 'Portal de propietarios';
   const noLeidas = useNoLeidas();
   return (
@@ -81,7 +82,11 @@ export default function Topbar({ onAbrirMenu, menuAbierto }) {
           className="avatar"
           aria-label={`Perfil de ${cuenta.nombre}`}
         >
-          {iniciales(cuenta.nombre, cuenta.apellido)}
+          <ContenidoAvatar
+            foto={cuenta.foto}
+            nombre={cuenta.nombre}
+            apellido={cuenta.apellido}
+          />
         </Link>
       </div>
     </header>

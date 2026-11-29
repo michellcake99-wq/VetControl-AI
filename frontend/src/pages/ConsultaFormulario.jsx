@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   useNavigate,
@@ -17,6 +17,8 @@ import {
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 import BotonVolver from '../components/BotonVolver.jsx';
+import BarraConsultaEnCurso from '../components/consulta/BarraConsultaEnCurso.jsx';
+import useBorradorConsulta from '../components/consulta/useBorradorConsulta.js';
 
 // Campos numéricos del examen clínico: [campo, etiqueta, unidad, mínimo, máximo, entero]
 const SIGNOS = [
@@ -151,6 +153,34 @@ export default function ConsultaFormulario() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
 
+  // Consulta en curso: lo que se va escribiendo se guarda solo como borrador (ver useBorradorConsulta)
+  const [ahora, setAhora] = useState(() => new Date());
+  const valoresRef = useRef(valores);
+  const tratamientosRef = useRef(tratamientos);
+  useEffect(() => {
+    valoresRef.current = valores;
+    tratamientosRef.current = tratamientos;
+  });
+  const enCurso = useBorradorConsulta({
+    activo: !editando && !cargando,
+    idMascota: valores.id_mascota,
+    idCita: parametros.get('cita'),
+    iniciar: parametros.get('iniciar') === '1',
+    obtenerDatos: () => ({
+      valores: valoresRef.current,
+      tratamientos: tratamientosRef.current,
+    }),
+    alRestaurar: (datos) => {
+      setValores((v) => ({ ...v, ...datos.valores }));
+      setTratamientos(datos.tratamientos ?? []);
+    },
+  });
+  const { registrarCambio } = enCurso;
+  useEffect(() => {
+    const reloj = setInterval(() => setAhora(new Date()), 30000);
+    return () => clearInterval(reloj);
+  }, []);
+
   useEffect(() => {
     let cancelado = false;
     (async () => {
@@ -189,9 +219,11 @@ export default function ConsultaFormulario() {
   function cambiar(campo, valor) {
     setValores((v) => ({ ...v, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
+    if (campo !== 'id_mascota') registrarCambio();
   }
 
   function marcarOrgano(clave, valor) {
+    registrarCambio();
     setValores((v) => ({
       ...v,
       // Tocar de nuevo el valor elegido lo deja sin marcar
@@ -203,6 +235,7 @@ export default function ConsultaFormulario() {
   }
 
   function cambiarTratamiento(i, campo, valor) {
+    registrarCambio();
     setTratamientos((lista) =>
       lista.map((t, j) => (j === i ? { ...t, [campo]: valor } : t))
     );
@@ -220,6 +253,8 @@ export default function ConsultaFormulario() {
     }
 
     setGuardando(true);
+    // Consulta en curso: se espera el último guardado del borrador y no se guarda más (el servidor lo elimina al finalizar)
+    if (!editando) await enCurso.terminar();
     let guardada;
     try {
       guardada = editando
@@ -243,6 +278,7 @@ export default function ConsultaFormulario() {
       );
       setErrorGeneral(err.message || 'No se pudo guardar la consulta.');
       setGuardando(false);
+      enCurso.reanudar(); // no se pudo finalizar: el borrador sigue guardándose
       return;
     }
 
@@ -275,6 +311,19 @@ export default function ConsultaFormulario() {
     });
   }
 
+  // «Empezar de nuevo»: se descarta el borrador y el formulario queda en blanco para esta mascota
+  async function empezarDeNuevo() {
+    try {
+      await enCurso.descartar();
+      setValores({ ...valoresIniciales(null), id_mascota: valores.id_mascota });
+      setTratamientos([]);
+      setErrores({});
+      setErrorGeneral('');
+    } catch (err) {
+      setErrorGeneral(err.message || 'No se pudo descartar el borrador.');
+    }
+  }
+
   if (cargando) return <CargandoInline texto="Cargando…" />;
 
   const clase = (campo) => `campo${errores[campo] ? ' campo--error' : ''}`;
@@ -294,6 +343,16 @@ export default function ConsultaFormulario() {
           : 'Registra la atención y el examen clínico del paciente.'}
       </p>
       <Alerta tipo="error">{errorGeneral}</Alerta>
+      {!editando && (
+        <BarraConsultaEnCurso
+          estado={enCurso.estado}
+          borrador={enCurso.borrador}
+          restaurado={enCurso.restaurado}
+          ahora={ahora}
+          onReintentar={enCurso.reintentar}
+          onDescartar={empezarDeNuevo}
+        />
+      )}
 
       <form
         className="formulario formulario--ancho tarjeta"
@@ -621,9 +680,10 @@ export default function ConsultaFormulario() {
             <button
               type="button"
               className="boton boton--claro boton--peq"
-              onClick={() =>
-                setTratamientos((lista) => lista.filter((_, j) => j !== i))
-              }
+              onClick={() => {
+                registrarCambio();
+                setTratamientos((lista) => lista.filter((_, j) => j !== i));
+              }}
             >
               <Trash2 size={14} />
               Quitar tratamiento
@@ -633,9 +693,10 @@ export default function ConsultaFormulario() {
         <button
           type="button"
           className="boton boton--claro boton--peq"
-          onClick={() =>
-            setTratamientos((lista) => [...lista, { ...TRATAMIENTO_VACIO }])
-          }
+          onClick={() => {
+            registrarCambio();
+            setTratamientos((lista) => [...lista, { ...TRATAMIENTO_VACIO }]);
+          }}
         >
           <Plus size={14} />
           Agregar tratamiento
@@ -657,7 +718,7 @@ export default function ConsultaFormulario() {
               ? 'Guardando…'
               : editando
                 ? 'Guardar cambios'
-                : 'Registrar consulta'}
+                : 'Finalizar consulta'}
           </button>
         </div>
       </form>
