@@ -8,7 +8,10 @@ import {
   Syringe,
 } from 'lucide-react';
 import { api } from '../services/api.js';
-import { EVENTO_NOTIFICACIONES } from '../components/Topbar.jsx';
+import {
+  EVENTO_NOTIFICACIONES,
+  EVENTO_NOTIFICACION_NUEVA,
+} from '../components/Topbar.jsx';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 
@@ -64,6 +67,14 @@ export default function Notificaciones() {
       activo = false;
     };
   }, [pagina, soloNoLeidas, recargar]);
+
+  // Si llega una notificación mientras esta pantalla está abierta, la lista se actualiza sola
+  useEffect(() => {
+    const alLlegar = () => setRecargar((n) => n + 1);
+    window.addEventListener(EVENTO_NOTIFICACION_NUEVA, alLlegar);
+    return () =>
+      window.removeEventListener(EVENTO_NOTIFICACION_NUEVA, alLlegar);
+  }, []);
 
   const avisarCampana = () =>
     window.dispatchEvent(new Event(EVENTO_NOTIFICACIONES));
