@@ -10,6 +10,7 @@ const {
     obtenerConversacionAutorizada,
     verificarPuedeEscribir,
     guardarMensaje,
+    desarchivarConversacion,
 } = require('../controllers/conversacionesController');
 
 // Ep8-Hu5: el chat es solo entre un propietario y un veterinario
@@ -137,6 +138,8 @@ function iniciarChat(io) {
                 await verificarPuedeEscribir(conversacion, usuario);
                 // Solo se guarda si pasó todas las validaciones anteriores
                 const mensaje = await guardarMensaje(id_conversacion, usuario.id_usuario, contenido);
+                // Mejoras del chat: un mensaje nuevo saca la conversación del archivo de ambos participantes
+                await desarchivarConversacion(id_conversacion);
 
                 // Ep8-Hu2: el mensaje le llega al instante a los dos participantes
                 io.to([salaUsuario(conversacion.usuario_propietario), salaUsuario(conversacion.usuario_veterinario)])

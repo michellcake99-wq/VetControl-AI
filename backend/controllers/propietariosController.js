@@ -6,7 +6,7 @@ const { esPersonal } = require('../utils/acceso');
 
 // Vista del propietario: perfil (propietarios) + datos de la cuenta (usuarios)
 const SELECT_PROPIETARIO = `
-    SELECT p.id_propietario, p.id_usuario, u.nombre, u.apellido, u.correo, u.activo,
+    SELECT p.id_propietario, p.id_usuario, u.nombre, u.apellido, u.correo, u.activo, u.foto,
            p.tipo_documento, p.numero_documento, p.telefono, p.direccion,
            p.fecha_registro, p.fecha_actualizacion
       FROM propietarios p

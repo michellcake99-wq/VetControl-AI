@@ -1,6 +1,6 @@
 const express = require('express');
 const verificarToken = require('../middleware/authMiddleware');
-const { cargarPerfil } = require('../middleware/cargarPerfil');
+const { cargarPerfil, permitirRoles } = require('../middleware/cargarPerfil');
 const validar = require('../middleware/validar');
 const esquemas = require('../validators/esquemas');
 const c = require('../controllers/perfilController');
@@ -14,6 +14,7 @@ const validarPerfil = (req, res, next) => validar(esquemas.perfilActualizar[req.
 
 router.get('/', c.obtener);
 router.put('/', validarPerfil, c.actualizar);
+router.post('/eliminar-cuenta', permitirRoles('propietario'), validar(esquemas.perfilEliminarCuenta), c.eliminarCuenta);
 router.put('/contrasena', validar(esquemas.perfilContrasena), c.cambiarContrasena);
 
 module.exports = router;
