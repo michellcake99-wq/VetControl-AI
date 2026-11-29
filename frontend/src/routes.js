@@ -2,6 +2,7 @@ import {
   House,
   PawPrint,
   Calendar,
+  CalendarRange,
   Syringe,
   MessageCircle,
   Sparkles,
@@ -36,6 +37,14 @@ export const navItems = [
     icon: Users,
     roles: PERSONAL_CLINICA,
   },
+  // Ep4-Hu5: solo el administrador gestiona veterinarios (junto a Propietarios, que es
+  // la otra lista de personas que administra)
+  {
+    to: '/veterinarios',
+    label: 'Veterinarios',
+    icon: Stethoscope,
+    roles: ['administrador'],
+  },
   // Ep6-Hu3: pendientes clínicos globales (solo veterinario y administrador)
   {
     to: '/pendientes-clinicos',
@@ -58,6 +67,13 @@ export const navItems = [
     roles: ['propietario'],
   },
   { to: '/citas', label: 'Citas', icon: Calendar, roles: TODOS_LOS_ROLES },
+  // Calendario con los eventos pasados y próximos (citas, consultas, vacunas, tratamientos)
+  {
+    to: '/calendario',
+    label: 'Calendario',
+    icon: CalendarRange,
+    roles: TODOS_LOS_ROLES,
+  },
   { to: '/vacunas', label: 'Vacunas', icon: Syringe, roles: TODOS_LOS_ROLES },
   { to: '/chat', label: 'Mensajes', icon: MessageCircle, roles: ROLES_CHAT },
   {
@@ -67,11 +83,4 @@ export const navItems = [
     roles: TODOS_LOS_ROLES,
   },
   { to: '/perfil', label: 'Mi perfil', icon: User, roles: TODOS_LOS_ROLES },
-  // Ep4-Hu5: solo el administrador gestiona veterinarios
-  {
-    to: '/veterinarios',
-    label: 'Veterinarios',
-    icon: Stethoscope,
-    roles: ['administrador'],
-  },
 ];

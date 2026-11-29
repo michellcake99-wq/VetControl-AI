@@ -6,6 +6,7 @@ import { actualizarUsuarioSesion, cerrarSesion } from '../utils/sesion.js';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 import SelectorFotoPerfil from '../components/SelectorFotoPerfil.jsx';
+import PreferenciasApariencia from '../components/PreferenciasApariencia.jsx';
 
 const TIPOS_DOCUMENTO = [
   ['CC', 'Cédula de ciudadanía'],
@@ -505,6 +506,8 @@ export default function MiPerfil() {
           </button>
         </div>
       </form>
+
+      <PreferenciasApariencia />
 
       <form
         className="formulario formulario--medio tarjeta"

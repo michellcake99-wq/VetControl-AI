@@ -23,6 +23,7 @@ import Consultas from './pages/Consultas.jsx';
 import ConsultaFormulario from './pages/ConsultaFormulario.jsx';
 import HojaConsulta from './pages/HojaConsulta.jsx';
 import Citas from './pages/Citas.jsx';
+import Calendario from './pages/Calendario.jsx';
 import CarneVacunacion from './pages/CarneVacunacion.jsx';
 import DetalleMascota from './pages/DetalleMascota.jsx';
 import SeguimientoMascota from './pages/SeguimientoMascota.jsx';
@@ -112,6 +113,8 @@ export default function App() {
         {/* Ep3-Hu14: citas (propietario solicita; veterinario gestiona su agenda) */}
         <Route path="/citas" element={<Citas />} />
         <Route path="/citas/nueva" element={<CitaFormulario />} />
+        {/* Calendario con los eventos pasados y próximos de cada rol */}
+        <Route path="/calendario" element={<Calendario />} />
         {/* Ep3-Hu13: consultas (registrar/editar solo el veterinario) */}
         <Route path="/consultas" element={<Consultas />} />
         <Route

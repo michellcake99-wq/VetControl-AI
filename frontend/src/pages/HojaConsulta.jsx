@@ -168,6 +168,19 @@ export default function HojaConsulta() {
       <Alerta tipo="exito">{mensaje}</Alerta>
       <Alerta tipo="error">{aviso || error}</Alerta>
 
+      {/* Seguimiento del tratamiento: arriba y destacado para que el propietario lo encuentre
+          enseguida y el veterinario vea de inmediato lo que cuenta el propietario */}
+      {consulta.tratamientos.length > 0 && (
+        <div className="seguimiento-panel">
+          {consulta.tratamientos.map((tratamiento) => (
+            <SeguimientoTratamiento
+              key={tratamiento.id_tratamiento}
+              tratamiento={tratamiento}
+            />
+          ))}
+        </div>
+      )}
+
       <article
         ref={documento}
         className={`formato tarjeta${exportando ? ' formato--exportando' : ''}`}
@@ -272,10 +285,12 @@ export default function HojaConsulta() {
               </tbody>
             </table>
           )}
+          {/* Las notas de seguimiento también quedan en el PDF (solo se ven al descargarlo) */}
           {consulta.tratamientos.map((tratamiento) => (
             <SeguimientoTratamiento
               key={tratamiento.id_tratamiento}
               tratamiento={tratamiento}
+              modo="pdf"
             />
           ))}
         </section>

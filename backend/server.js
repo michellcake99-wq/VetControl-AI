@@ -14,6 +14,7 @@ const { historias, consultas, tratamientos, vacunas } = require('./routes/histor
 const citasRoutes = require('./routes/citas');
 const conversacionesRoutes = require('./routes/conversaciones');
 const notificacionesRoutes = require('./routes/notificaciones');
+const calendarioRoutes = require('./routes/calendario');
 const { iniciarPlanificador } = require('./utils/planificador');
 const { iniciarChat } = require('./sockets/chat');
 const seguridad = require('./middleware/seguridad');
@@ -61,6 +62,9 @@ app.use('/api/citas', citasRoutes);
 
 // Ep5-Hu1: notificaciones y recordatorios (campana)
 app.use('/api/notificaciones', notificacionesRoutes);
+
+// Calendario: citas, consultas, controles, vacunas y fin de tratamientos según el rol
+app.use('/api/calendario', calendarioRoutes);
 
 // Ep8: chat propietario <-> veterinario (el tiempo real va por Socket.IO)
 app.use('/api/conversaciones', conversacionesRoutes);
