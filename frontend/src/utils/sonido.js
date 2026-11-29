@@ -12,6 +12,30 @@ function obtenerContexto() {
   return contexto;
 }
 
+/**
+ * Los navegadores no dejan sonar audio hasta que la persona toca la página. Se deja listo el
+ * audio con el primer clic, toque o tecla (también tras recargar), así que cuando llegue la
+ * notificación el sonido ya está permitido. Devuelve una función para quitar los oyentes.
+ */
+export function prepararSonido() {
+  const eventos = ['pointerdown', 'keydown', 'touchstart'];
+  const desbloquear = () => {
+    try {
+      const ctx = obtenerContexto();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    } catch {
+      /* sin audio disponible */
+    }
+    quitar();
+  };
+  const quitar = () =>
+    eventos.forEach((e) => window.removeEventListener(e, desbloquear));
+  eventos.forEach((e) =>
+    window.addEventListener(e, desbloquear, { passive: true })
+  );
+  return quitar;
+}
+
 /** Toca una nota con un volumen que sube y baja rápido (para que no suene a "clic"). */
 function nota(ctx, frecuencia, inicio, duracion) {
   const oscilador = ctx.createOscillator();

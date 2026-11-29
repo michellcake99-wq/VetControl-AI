@@ -7,12 +7,15 @@ import { obtenerSesion } from '../utils/sesion.js';
 import { useCuenta } from '../utils/useCuenta.js';
 import { ContenidoAvatar } from './Avatar.jsx';
 import { usePreferencias } from '../utils/preferencias.js';
-import { sonarNotificacion } from '../utils/sonido.js';
+import { prepararSonido, sonarNotificacion } from '../utils/sonido.js';
 
-// Ep5-Hu1: número de notificaciones sin leer (se renueva cada minuto y cuando la página
-// de notificaciones marca alguna como leída).
+// Ep5-Hu1: número de notificaciones sin leer. Se renueva cada 15 segundos, al volver a la
+// pestaña y cuando la página de notificaciones marca alguna como leída.
 export const EVENTO_NOTIFICACIONES = 'vetcontrol:notificaciones';
-const CADA_MS = 60 * 1000;
+// Aviso interno: llegó una notificación nueva (la página de notificaciones lo usa para
+// actualizar su lista sin que haya que recargar).
+export const EVENTO_NOTIFICACION_NUEVA = 'vetcontrol:notificacion-nueva';
+const CADA_MS = 15 * 1000;
 
 function useNoLeidas() {
   const [noLeidas, setNoLeidas] = useState(0);
@@ -28,17 +31,30 @@ function useNoLeidas() {
           if (!activo) return;
           setNoLeidas(r.no_leidas);
           // Suena solo cuando llega una notificación nueva (no al marcarlas como leídas)
-          if (anterior !== null && r.no_leidas > anterior) sonarNotificacion();
+          if (anterior !== null && r.no_leidas > anterior) {
+            sonarNotificacion();
+            window.dispatchEvent(new Event(EVENTO_NOTIFICACION_NUEVA));
+          }
           anterior = r.no_leidas;
         })
         .catch(() => {});
     cargar();
     const reloj = setInterval(cargar, CADA_MS);
+    // Al volver a la pestaña se revisa de inmediato (en segundo plano el navegador frena los relojes)
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') cargar();
+    };
+    const quitarSonido = prepararSonido();
     window.addEventListener(EVENTO_NOTIFICACIONES, cargar);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
     return () => {
       activo = false;
       clearInterval(reloj);
+      quitarSonido();
       window.removeEventListener(EVENTO_NOTIFICACIONES, cargar);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
     };
   }, []);
   return noLeidas;
