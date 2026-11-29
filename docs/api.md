@@ -35,9 +35,12 @@ Cualquier rol; cada usuario solo ve y edita **su propio** perfil (se usa el usua
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/perfil` | Datos del usuario: nombre, apellido, correo y rol; propietario: + teléfono, tipo y número de documento, dirección; veterinario: + teléfono, tarjeta profesional, especialidad. El administrador no tiene teléfono en el modelo |
-| PUT | `/perfil` | Edita los datos del rol (propietario: `nombre, apellido, telefono, direccion, tipo_documento, numero_documento`; veterinario: `nombre, apellido, telefono, especialidad, tarjeta_profesional`; administrador: `nombre, apellido`). El **correo y el rol no se pueden cambiar** (`400`). El documento y la tarjeta profesional, una vez registrados, solo los cambia el personal (`403`); un valor ya usado por otra persona responde `409` |
+| GET | `/perfil` | Datos del usuario: nombre, apellido, correo y rol; propietario: + teléfono, tipo y número de documento, dirección; veterinario: + teléfono, tarjeta profesional, especialidad, universidad, años de experiencia y biografía. Todos los roles traen además `foto` (data URL o `null`) y `fecha_registro` (cuándo se unió a la plataforma). El administrador no tiene teléfono en el modelo |
+| PUT | `/perfil` | Edita los datos del rol (propietario: `nombre, apellido, telefono, direccion, tipo_documento, numero_documento`; veterinario: `nombre, apellido, telefono, especialidad, tarjeta_profesional, universidad, anios_experiencia (0–70), biografia (máx. 400)`; administrador: `nombre, apellido`; todos pueden enviar `foto`: data URL JPG/PNG/WebP de máx. ≈350 KB, o `null` para quitarla). El **correo y el rol no se pueden cambiar** (`400`). El documento y la tarjeta profesional, una vez registrados, solo los cambia el personal (`403`); un valor ya usado por otra persona responde `409` |
 | PUT | `/perfil/contrasena` | `{ "contrasena_actual", "contrasena_nueva", "confirmacion" }` — exige la actual (si es incorrecta responde `400` con `campo: contrasena_actual`, sin cerrar la sesión), mínimo 8 caracteres, que coincidan y que sea distinta de la actual. Se guarda encriptada |
+| POST | `/perfil/eliminar-cuenta` | Solo propietarios (`403` para los demás). `{ "contrasena" }` — si es incorrecta responde `400` con `campo: contrasena` y no cambia nada. «Eliminar» es **desactivar**: la cuenta y sus mascotas quedan inactivas, las citas pendientes (programada, confirmada o reprogramada) se cancelan —con aviso al veterinario— y la historia clínica se conserva. Responde `{ mensaje, citas_canceladas }`; el token deja de servir (`401`) y el login responde `403 La cuenta está desactivada`. Se usa POST y no DELETE porque lleva cuerpo |
+
+**Foto de perfil:** vive en `usuarios.foto` (la reduce el navegador a 256 × 256 px). Se devuelve en el login (`usuario.foto`), en `GET /perfil`, en las listas de veterinarios y propietarios, en `GET /conversaciones/veterinarios` (`foto`) y en cada conversación (`foto_contacto`: la de la otra persona). Requiere la migración `database/migraciones/016_perfil_foto_y_campos.sql` (una base nueva ya la trae en `schema.sql`).
 
 ## Propietarios (Ep3-Hu4)
 
@@ -460,6 +463,19 @@ Cuándo se generan:
 - Vacuna registrada con `proxima_dosis` (Ep5-Hu2) → recordatorio al propietario 7 días antes, a las 8:00 a. m. (hora de la clínica), con el nombre de la mascota, la vacuna y la fecha; si faltan menos de 7 días sale de inmediato. Si la fecha se corrige (`PUT /vacunas/:id`) el recordatorio se actualiza o, si se quita la fecha, se cancela. Cuando se registra una nueva aplicación de la misma vacuna para esa mascota (la dosis ya se aplicó), o la fecha ya pasó, no se recuerda más.
 - Tratamiento **activo** (Ep5-Hu3) → recordatorio al propietario en cada dosis, con mascota, medicamento, dosis y hora. Las dosis se cuentan desde las 8:00 a. m. del día de inicio según la frecuencia escrita («cada 8 horas», «3 veces al día», «diaria», «cada 2 días», «semanal»; si no se entiende se recuerda una vez al día). Solo se avisa la dosis más reciente y nunca dos veces la misma. No se generan recordatorios si el tratamiento está finalizado o suspendido (`PUT /tratamientos/:id` cancela los pendientes), si aún no empieza o si `fecha_fin` ya pasó.
 - Cada minuto el servidor envía por correo (Brevo) los recordatorios que ya llegaron a su hora. Variables del `.env`: `BREVO_API_KEY`, `CORREO_REMITENTE` y, opcional, `CORREO_NOMBRE`. Sin esas variables las notificaciones siguen apareciendo en la plataforma, pero no se envía correo.
+
+## Calendario
+
+Requiere token. Un solo endpoint de lectura que reúne en una lista los eventos pasados y próximos de la persona, según su rol: el **propietario** ve lo de sus mascotas, el **veterinario** su agenda y lo que atendió, y el **administrador** toda la clínica.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/calendario?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Eventos del rango, ordenados por fecha y hora |
+
+- Respuesta: `{ "desde", "hasta", "total", "datos": [ … ] }`. Cada evento trae `tipo`, `fecha`, `id_registro`, `id_mascota`, `nombre_mascota`, `titulo`, `detalle` y `todo_el_dia`; las citas añaden `estado` y `duracion_min`.
+- Tipos de evento: `cita`, `consulta`, `control` (próximo control indicado en una consulta), `vacuna` (aplicada), `proxima_vacuna` (próxima dosis) y `tratamiento_fin` (fecha de fin de un tratamiento).
+- Validación (`400`): ambas fechas son obligatorias, `hasta` no puede ser anterior a `desde` y el rango no puede superar **62 días** (la pantalla pide el mes visible con sus semanas completas).
+- En la pantalla (`/calendario`): vista mensual con filtros por tipo, panel con el detalle del día elegido y un enlace desde cada evento a la cita, la consulta o la ficha correspondiente.
 
 ## Pantalla del asistente de IA (Ep6-Hu5)
 

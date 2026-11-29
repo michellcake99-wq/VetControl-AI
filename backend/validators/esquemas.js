@@ -315,6 +315,14 @@ const restablecerContrasena = z.object({
     confirmacion: z.string(),
 }).refine((d) => d.contrasena === d.confirmacion, { message: 'Las contraseñas no coinciden', path: ['confirmacion'] });
 
+// Calendario: rango de fechas a mostrar (máximo 62 días, suficiente para un mes con sus bordes)
+const MAX_DIAS_CALENDARIO = 62;
+const calendarioConsulta = z.object({ desde: fecha, hasta: fecha }).refine((d) => d.hasta >= d.desde, {
+    message: 'La fecha final no puede ser anterior a la inicial', path: ['hasta'],
+}).refine((d) => (Date.parse(d.hasta) - Date.parse(d.desde)) / 86400000 <= MAX_DIAS_CALENDARIO, {
+    message: `El rango no puede superar ${MAX_DIAS_CALENDARIO} días`, path: ['hasta'],
+});
+
 const iaResumir = z.object({ id_mascota: z.number({ message: 'Es obligatorio' }).int().positive() });
 const iaSugerirPendiente = z.object({
     id_mascota: z.number().int().positive(),
@@ -336,4 +344,5 @@ module.exports = {
     perfilActualizar, perfilContrasena, perfilEliminarCuenta,
     olvideContrasena, verificarTokenRecuperacion, restablecerContrasena,
     iaConsultar, iaResumir, iaSugerirPendiente, ORGANOS_SISTEMAS, ACTITUDES,
+    calendarioConsulta,
 };
