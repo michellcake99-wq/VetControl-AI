@@ -83,6 +83,8 @@ POST /api/mascotas
 }
 ```
 
+**Mascota repetida (`409`).** Un propietario no puede tener dos mascotas **activas** con el mismo nombre y la misma especie. La comparación ignora mayúsculas, tildes y espacios de más («Max», « MÁX » y «max» son lo mismo). Aplica al registrar (`POST`) y al editar (`PUT`) el nombre, la especie o el propietario. La respuesta trae `detalles: [{ campo: "nombre", mensaje }]`; si lo hace el propietario el mensaje dice «Ya tienes registrada una mascota…» y si lo hace el personal «Este propietario ya tiene…». El mismo nombre con otra especie, o en otro propietario, sí se permite, y una mascota desactivada no bloquea. El microchip repetido también responde `409`.
+
 ## Veterinarios (Ep4-Hu5)
 
 Todo este recurso es exclusivo del **administrador** (los demás roles reciben 403).
