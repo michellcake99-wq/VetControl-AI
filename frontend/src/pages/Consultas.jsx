@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Plus, Stethoscope, X } from 'lucide-react';
+import { ChevronRight, ClipboardList, Plus, Stethoscope, X } from 'lucide-react';
 import { api } from '../services/api.js';
 import { rolActual } from '../utils/sesion.js';
 import { fechaHoraCorta } from '../utils/format.js';
@@ -161,36 +161,55 @@ export default function Consultas() {
           <ul className="lista-filas">
             {consultas.map((c) => (
               <li key={c.id_consulta}>
-                <Link
-                  to={`/consultas/${c.id_consulta}`}
-                  className="tarjeta fila-entidad fila-consulta"
-                >
-                  <FotoMascota
-                    mascota={{ foto: c.foto, nombre: c.nombre_mascota }}
-                    tamano={48}
-                  />
-                  <div className="fila-consulta__info">
-                    <span className="consulta__fecha">
-                      {fechaHoraCorta(c.fecha)}
-                    </span>
-                    <span className="fila-entidad__titulo">
-                      {c.nombre_mascota} · {c.motivo}
-                    </span>
-                    <span className="texto-sec">
-                      <strong>Diagnóstico:</strong> {c.diagnostico}
-                    </span>
-                    <span className="texto-sec">
-                      {c.numero_historia} · Atendió:{' '}
-                      {c.nombre_veterinario || '—'}
-                      {!esPropietario && ` · Dueño/a: ${c.nombre_propietario}`}
-                    </span>
+                <div className="tarjeta fila-entidad fila-consulta">
+                  <Link
+                    to={`/consultas/${c.id_consulta}`}
+                    className="fila-consulta__enlace"
+                  >
+                    <FotoMascota
+                      mascota={{ foto: c.foto, nombre: c.nombre_mascota }}
+                      tamano={48}
+                    />
+                    <div className="fila-consulta__info">
+                      <span className="consulta__fecha">
+                        {fechaHoraCorta(c.fecha)}
+                      </span>
+                      <span className="fila-entidad__titulo">
+                        {c.nombre_mascota} · {c.motivo}
+                      </span>
+                      <span className="texto-sec">
+                        <strong>Diagnóstico:</strong> {c.diagnostico}
+                      </span>
+                      <span className="texto-sec">
+                        {c.numero_historia} · Atendió:{' '}
+                        {c.nombre_veterinario || '—'}
+                        {!esPropietario &&
+                          ` · Dueño/a: ${c.nombre_propietario}`}
+                      </span>
+                    </div>
+                  </Link>
+                  <div className="fila-consulta__acciones">
+                    <Link
+                      to={`/mascotas/${c.id_mascota}/historia`}
+                      className="boton boton--claro boton--peq"
+                      aria-label={`Ver la historia clínica de ${c.nombre_mascota}`}
+                    >
+                      <ClipboardList size={15} aria-hidden="true" />
+                      Historia clínica
+                    </Link>
+                    <Link
+                      to={`/consultas/${c.id_consulta}`}
+                      className="fila-consulta__ver"
+                      aria-label="Ver la consulta completa"
+                    >
+                      <ChevronRight
+                        className="chevron"
+                        size={22}
+                        aria-hidden="true"
+                      />
+                    </Link>
                   </div>
-                  <ChevronRight
-                    className="chevron"
-                    size={22}
-                    aria-hidden="true"
-                  />
-                </Link>
+                </div>
               </li>
             ))}
           </ul>
