@@ -1,3 +1,35 @@
+# VetControl AI
+
+Aplicación web para centralizar la información clínica y administrativa de una clínica veterinaria: propietarios, mascotas, citas, consultas, vacunas y tratamientos. Incluye un chat entre veterinario y propietario y un asistente de inteligencia artificial que usa la información de la base de datos.
+
+## Tecnologías empleadas
+
+| Capa | Tecnología | Para qué se usa |
+|---|---|---|
+| Frontend | **React 19** + **Vite** | Interfaz web de una sola página (SPA) con compilación y servidor de desarrollo rápidos |
+| Frontend | **React Router** | Navegación entre pantallas y rutas protegidas según el rol (Ep7-Hu1) |
+| Frontend | **CSS** propio, **Lucide React**, fuentes Inter y Plus Jakarta Sans | Estilos, íconos y tipografía |
+| Frontend | **html2pdf.js** | Generación del carné de vacunación en PDF |
+| Frontend | **ESLint** y **Prettier** | Revisión y formato del código |
+| Backend | **Node.js** + **Express 5** | API REST (`/api/...`) |
+| Backend | **Socket.IO** | Chat en tiempo real entre veterinario y propietario |
+| Backend | **JSON Web Tokens** (`jsonwebtoken`) | Autenticación por token (dura 2 horas) |
+| Backend | **bcrypt** | Cifrado de contraseñas |
+| Backend | **Zod 4** | Validación de los datos que llegan a la API |
+| Backend | **dotenv** | Configuración y claves mediante variables de entorno (`.env`) |
+| Base de datos | **PostgreSQL** (alojada en **Supabase**) con el paquete `pg` | Almacenamiento relacional: 24 tablas, restricciones, triggers y migraciones (`database/`) |
+| Inteligencia artificial | **Groq** (API compatible con OpenAI, modelo `openai/gpt-oss-120b`) | Resúmenes de historias clínicas, consultas y sugerencias de seguimiento |
+| Correo | **Brevo** (API transaccional) | Envío de recordatorios y avisos por correo |
+| Pruebas | **Jest** y **Supertest** | Pruebas automáticas de la API y del chat (`backend/tests/`) |
+| Herramientas | **Postman**, **pgAdmin 4**, **Git** y **GitHub**, **Trello** | Pruebas manuales de la API (colección en `docs/`), administración de la base, control de versiones y gestión del proyecto con Scrum |
+
+Cómo se organiza el código:
+
+- `frontend/`: aplicación React.
+- `backend/`: API en Express (rutas, controladores, validadores, middleware, sockets y pruebas).
+- `database/`: `schema.sql`, datos de ejemplo y migraciones.
+- `docs/`: documentación de la API, de la seguridad, diagrama entidad-relación y colección de Postman.
+
 ## Matriz de permisos por rol (Ep7-Hu1)
 
 | Recurso / Endpoint                          | Propietario                          | Veterinario | Administrador |
