@@ -134,7 +134,7 @@
   border: 1px solid var(--c-borde);
   border-radius: 10px;
   background: var(--c-blanco);
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__form-nueva .boton {
   border: 0;
@@ -219,7 +219,7 @@
 .chat__burbuja--enviado {
   align-self: flex-end;
   background: var(--chat-burbuja-propia, var(--c-primario));
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
   border-bottom-right-radius: 4px;
 }
 .chat__burbuja--recibido {
@@ -240,7 +240,7 @@
 .chat__form textarea {
   font: inherit;
   font-size: 14px;
-  color: var(--c-primario);
+  color: var(--c-texto);
   resize: none;
   padding: 10px 12px;
   border: 1px solid var(--c-borde);
@@ -335,7 +335,7 @@
 .estado-atencion__semana summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--c-primario-activo);
+  color: var(--c-enlace);
 }
 .estado-atencion__semana ul {
   margin-top: 4px;
@@ -384,7 +384,7 @@
   border: 1px solid var(--c-borde);
   border-radius: 999px;
   background: var(--c-blanco);
-  color: var(--c-primario);
+  color: var(--c-texto);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -415,7 +415,7 @@
   padding: 0 6px;
   border-radius: 999px;
   background: var(--c-acento);
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
   font-size: 12px;
   font-weight: 700;
   display: grid;
@@ -451,7 +451,7 @@
   background: none;
   font: inherit;
   font-size: 13px;
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__buscador input::-webkit-search-cancel-button {
   display: none;
@@ -464,7 +464,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--c-panel);
-  color: var(--c-primario);
+  color: var(--c-texto);
   cursor: pointer;
 }
 .chat__pestanas {
@@ -491,11 +491,11 @@
   cursor: pointer;
 }
 .chat__pestana:hover {
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__pestana--activa {
   background: var(--c-blanco);
-  color: var(--c-primario);
+  color: var(--c-texto);
   box-shadow: 0 1px 3px rgba(12, 74, 94, 0.15);
 }
 .chat__pestana-cantidad {
@@ -503,7 +503,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--c-acento);
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
   font-size: 11px;
   line-height: 18px;
 }
@@ -524,15 +524,15 @@
 }
 .chat__agrupar:hover {
   border-color: var(--c-primario-activo);
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__agrupar--activo {
   background: var(--c-primario);
   border-color: var(--c-primario);
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
 }
 .chat__agrupar--activo:hover {
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
   background: var(--c-primario-activo);
 }
 
@@ -562,7 +562,7 @@
 }
 .chat__accion:hover {
   background: var(--c-blanco);
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__accion[aria-pressed='true'] {
   color: var(--c-acento);
@@ -606,7 +606,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--c-primario);
+  color: var(--c-texto);
   cursor: pointer;
 }
 .chat__personalizar-boton:hover,
@@ -662,7 +662,7 @@
   border: 2px solid var(--c-borde);
   border-radius: 50%;
   background-color: var(--muestra);
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
   cursor: pointer;
 }
 .chat__muestra--fondo {
@@ -672,7 +672,7 @@
     transparent 1.8px
   );
   background-size: 8px 8px;
-  color: var(--c-primario);
+  color: var(--c-texto);
 }
 .chat__muestra:hover {
   transform: scale(1.08);
@@ -684,7 +684,7 @@
     0 0 0 4px var(--c-primario);
 }
 .chat__muestra--fondo[aria-label='Fondo Noche'] {
-  color: var(--c-blanco);
+  color: var(--c-sobre-primario);
 }
 .chat__restablecer {
   align-self: flex-start;
@@ -695,7 +695,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--c-primario);
+  color: var(--c-texto);
   cursor: pointer;
 }
 .chat__restablecer:disabled {

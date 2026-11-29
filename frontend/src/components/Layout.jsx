@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import { useTema } from '../utils/useTema.js';
 
 export default function Layout() {
+  useTema();
   const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => {
     if (!menuAbierto) return;

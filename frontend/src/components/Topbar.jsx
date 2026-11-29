@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Menu } from 'lucide-react';
+import { Bell, Menu, Moon, Sun } from 'lucide-react';
 import { usuario } from '../data/mockData.js';
 import { api } from '../services/api.js';
 import { obtenerSesion } from '../utils/sesion.js';
 import { useCuenta } from '../utils/useCuenta.js';
 import { ContenidoAvatar } from './Avatar.jsx';
-
-const PORTAL_POR_ROL = {
-  propietario: 'Portal de propietarios',
-  veterinario: 'Portal veterinario',
-  administrador: 'Panel de administración',
-};
+import { usePreferencias } from '../utils/preferencias.js';
+import { sonarNotificacion } from '../utils/sonido.js';
 
 // Ep5-Hu1: número de notificaciones sin leer (se renueva cada minuto y cuando la página
 // de notificaciones marca alguna como leída).
@@ -23,10 +19,18 @@ function useNoLeidas() {
   useEffect(() => {
     if (!obtenerSesion()?.token) return undefined;
     let activo = true;
+    // null = todavía no se sabe cuántas había (la primera carga no hace sonar nada)
+    let anterior = null;
     const cargar = () =>
       api
         .get('/notificaciones/no-leidas')
-        .then((r) => activo && setNoLeidas(r.no_leidas))
+        .then((r) => {
+          if (!activo) return;
+          setNoLeidas(r.no_leidas);
+          // Suena solo cuando llega una notificación nueva (no al marcarlas como leídas)
+          if (anterior !== null && r.no_leidas > anterior) sonarNotificacion();
+          anterior = r.no_leidas;
+        })
         .catch(() => {});
     cargar();
     const reloj = setInterval(cargar, CADA_MS);
@@ -43,8 +47,9 @@ function useNoLeidas() {
 export default function Topbar({ onAbrirMenu, menuAbierto }) {
   // Datos del usuario que inició sesión (si no hay sesión, se usan los de ejemplo)
   const cuenta = useCuenta() ?? usuario;
-  const portal = PORTAL_POR_ROL[cuenta.rol] ?? 'Portal de propietarios';
   const noLeidas = useNoLeidas();
+  const { temaActual, cambiar } = usePreferencias();
+  const oscuro = temaActual === 'oscuro';
   return (
     <header className="topbar">
       <button
@@ -57,10 +62,20 @@ export default function Topbar({ onAbrirMenu, menuAbierto }) {
       >
         <Menu size={22} />
       </button>
-      <p className="topbar__ruta">
-        {portal} <span aria-hidden="true">/</span> VetControl AI
-      </p>
       <div className="topbar__acciones">
+        <button
+          type="button"
+          className="topbar__boton"
+          onClick={() => cambiar({ tema: oscuro ? 'claro' : 'oscuro' })}
+          aria-label={oscuro ? 'Activar el modo claro' : 'Activar el modo oscuro'}
+          title={oscuro ? 'Modo claro' : 'Modo oscuro'}
+        >
+          {oscuro ? (
+            <Sun size={18} strokeWidth={1.8} />
+          ) : (
+            <Moon size={18} strokeWidth={1.8} />
+          )}
+        </button>
         <Link
           to="/notificaciones"
           className="topbar__boton"
