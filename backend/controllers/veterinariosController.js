@@ -6,8 +6,9 @@ const { avisarCambioHorario } = require('../utils/atencion');
 
 // Vista del veterinario: perfil (veterinarios) + datos de la cuenta (usuarios)
 const SELECT_VETERINARIO = `
-    SELECT v.id_veterinario, v.id_usuario, u.nombre, u.apellido, u.correo, u.activo,
+    SELECT v.id_veterinario, v.id_usuario, u.nombre, u.apellido, u.correo, u.activo, u.foto,
            v.tarjeta_profesional, v.especialidad, v.telefono,
+           v.universidad, v.anios_experiencia, v.biografia,
            v.fecha_registro, v.fecha_actualizacion
       FROM veterinarios v
       JOIN usuarios u ON u.id_usuario = v.id_usuario`;

@@ -188,7 +188,8 @@ router.post('/login', async (req, res) => {
                 nombre: usuario.nombre,
                 apellido: usuario.apellido,
                 correo: usuario.correo,
-                rol: usuario.rol
+                rol: usuario.rol,
+                foto: usuario.foto
             }
         });
 

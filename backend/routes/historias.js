@@ -4,6 +4,7 @@ const { cargarPerfil, permitirRoles } = require('../middleware/cargarPerfil');
 const validar = require('../middleware/validar');
 const esquemas = require('../validators/esquemas');
 const h = require('../controllers/historiasController');
+const b = require('../controllers/borradoresController');
 
 const id = validar(esquemas.parametroId, 'params');
 const veterinario = permitirRoles('veterinario');
@@ -23,6 +24,10 @@ historias.post('/:id/vacunas', veterinario, id, validar(esquemas.vacunaCrear), h
 const consultas = express.Router();
 consultas.use(verificarToken, cargarPerfil);
 consultas.get('/', h.listarTodasConsultas); // Ep3-Hu13: módulo de consultas
+// Consulta en curso: borradores del veterinario (antes de '/:id' para que no se confundan)
+consultas.get('/borradores', veterinario, b.listar);
+consultas.put('/borradores', veterinario, validar(esquemas.borradorGuardar), b.guardar);
+consultas.delete('/borradores/:id', veterinario, id, b.descartar);
 consultas.get('/:id', id, h.obtenerConsulta);
 consultas.put('/:id', veterinario, id, validar(esquemas.consultaActualizar), h.actualizarConsulta);
 consultas.post('/:id/tratamientos', veterinario, id, validar(esquemas.tratamientoCrear), h.crearTratamiento);

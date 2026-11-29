@@ -32,7 +32,9 @@ async function pedir(metodo, url, body) {
 }
 
 export const chatApi = {
-  conversaciones: () => pedir('GET', '/conversaciones'),
+  // Con `q` la lupa filtra por contacto, mascota o texto de los mensajes
+  conversaciones: (q) =>
+    pedir('GET', `/conversaciones${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   veterinarios: () => pedir('GET', '/conversaciones/veterinarios'),
   misMascotas: () => pedir('GET', '/mascotas?limite=100').then((r) => r.datos),
   crearConversacion: (datos) => pedir('POST', '/conversaciones', datos),
@@ -46,6 +48,14 @@ export const chatApi = {
   },
   // Ep8-Hu2: al abrir la conversación, lo recibido pasa a «leído»
   marcarLeidos: (id) => pedir('PUT', `/conversaciones/${id}/leidos`),
+  // Mejoras del chat: personalización guardada en la cuenta, fijar y archivar (individual de cada usuario)
+  preferencias: () => pedir('GET', '/conversaciones/preferencias'),
+  guardarPreferencias: (datos) =>
+    pedir('PUT', '/conversaciones/preferencias', datos),
+  fijar: (id, fijada) =>
+    pedir('PUT', `/conversaciones/${id}/fijar`, { fijada }),
+  archivar: (id, archivada) =>
+    pedir('PUT', `/conversaciones/${id}/archivar`, { archivada }),
 };
 
 /** Socket del chat: autentica con el mismo token JWT. */

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { PawPrint } from 'lucide-react';
 import Navbar from '../components/publica/Navbar.jsx';
 import Footer from '../components/publica/Footer.jsx';
 import Demo from '../components/publica/Demo.jsx';
+import AccionesHero from '../components/publica/AccionesHero.jsx';
 import useRevelar from '../components/publica/useRevelar.js';
 import {
   estadisticas,
@@ -81,14 +81,7 @@ export default function PaginaPublica() {
               resume la información médica y ayuda a prevenir tratamientos
               pendientes.
             </p>
-            <div className="lp-hero__botones">
-              <Link to="/registro" className="lp-boton">
-                Explorar plataforma
-              </Link>
-              <a href="#demo" className="lp-boton lp-boton--borde">
-                Ver asistente IA
-              </a>
-            </div>
+            <AccionesHero />
             <dl className="lp-hero__stats">
               {estadisticas.map((e) => (
                 <div key={e.valor}>
@@ -139,11 +132,7 @@ export default function PaginaPublica() {
             </p>
             <div className="lp-grid lp-grid--2">
               {publico.map(({ icono: Icono, titulo, texto }, i) => (
-                <div
-                  key={titulo}
-                  className="lp-publico__item"
-                  {...revelar(i)}
-                >
+                <div key={titulo} className="lp-publico__item" {...revelar(i)}>
                   <span className="lp-icono">
                     <Icono size={20} aria-hidden="true" />
                   </span>
@@ -175,11 +164,7 @@ export default function PaginaPublica() {
           <div className="lp-grid lp-grid--3">
             {funcionalidades.map(
               ({ icono: Icono, etiqueta, titulo, texto }, i) => (
-                <article
-                  key={titulo}
-                  className="lp-card"
-                  {...revelar(i % 3)}
-                >
+                <article key={titulo} className="lp-card" {...revelar(i % 3)}>
                   <div className="lp-card__top">
                     <span className="lp-icono">
                       <Icono size={20} aria-hidden="true" />

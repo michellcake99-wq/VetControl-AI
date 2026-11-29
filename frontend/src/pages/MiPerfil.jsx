@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarHeart, Trash2 } from 'lucide-react';
 import { api } from '../services/api.js';
-import { actualizarUsuarioSesion } from '../utils/sesion.js';
+import { actualizarUsuarioSesion, cerrarSesion } from '../utils/sesion.js';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
+import SelectorFotoPerfil from '../components/SelectorFotoPerfil.jsx';
 
 const TIPOS_DOCUMENTO = [
   ['CC', 'Cédula de ciudadanía'],
@@ -34,9 +37,20 @@ const CAMPOS = {
     'telefono',
     'especialidad',
     'tarjeta_profesional',
+    'universidad',
+    'anios_experiencia',
+    'biografia',
   ],
   administrador: ['nombre', 'apellido'],
 };
+
+const MAX_BIOGRAFIA = 400;
+const fechaIngreso = (fecha) =>
+  new Date(fecha).toLocaleDateString('es-CO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
 const aFormulario = (perfil) =>
   Object.fromEntries(CAMPOS[perfil.rol].map((c) => [c, perfil[c] ?? '']));
@@ -52,6 +66,17 @@ function validar(v, rol) {
   if (rol === 'propietario' && !tel) e.telefono = 'El teléfono es obligatorio.';
   if (rol === 'veterinario' && !v.especialidad.trim())
     e.especialidad = 'La especialidad es obligatoria.';
+  if (rol === 'veterinario') {
+    const anios = String(v.anios_experiencia ?? '').trim();
+    if (anios !== '' && !/^\d{1,2}$/.test(anios))
+      e.anios_experiencia = 'Escribe un número entero de 0 a 70.';
+    else if (anios !== '' && Number(anios) > 70)
+      e.anios_experiencia = 'Escribe un número entero de 0 a 70.';
+    if (String(v.universidad ?? '').length > 100)
+      e.universidad = 'Máximo 100 caracteres.';
+    if (String(v.biografia ?? '').length > MAX_BIOGRAFIA)
+      e.biografia = `Máximo ${MAX_BIOGRAFIA} caracteres.`;
+  }
   return e;
 }
 
@@ -96,6 +121,7 @@ function Campo({
  * y puede cambiar su contraseña escribiendo primero la actual.
  */
 export default function MiPerfil() {
+  const navegar = useNavigate();
   const [perfil, setPerfil] = useState(null);
   const [errorCarga, setErrorCarga] = useState('');
   const [valores, setValores] = useState({});
@@ -110,6 +136,11 @@ export default function MiPerfil() {
   const [cambiandoClave, setCambiandoClave] = useState(false);
   const [mensajeClave, setMensajeClave] = useState('');
   const [errorClave, setErrorClave] = useState('');
+
+  const [eliminando, setEliminando] = useState(false);
+  const [claveEliminar, setClaveEliminar] = useState('');
+  const [errorEliminar, setErrorEliminar] = useState('');
+  const [procesandoEliminar, setProcesandoEliminar] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -167,7 +198,12 @@ export default function MiPerfil() {
       )
         continue;
       if (texto === '' && campo === 'telefono') continue;
-      cuerpo[campo] = texto === '' && campo === 'direccion' ? null : texto;
+      if (campo === 'anios_experiencia') {
+        cuerpo[campo] = texto === '' ? null : Number(texto);
+        continue;
+      }
+      const opcional = ['direccion', 'universidad', 'biografia'];
+      cuerpo[campo] = texto === '' && opcional.includes(campo) ? null : texto;
     }
 
     setGuardando(true);
@@ -193,6 +229,44 @@ export default function MiPerfil() {
       );
     } finally {
       setGuardando(false);
+    }
+  }
+
+  /** La foto se guarda en cuanto se elige (no espera al botón «Guardar cambios»). */
+  async function guardarFoto(foto) {
+    const nuevo = await api.put('/perfil', { foto });
+    setPerfil((p) => ({ ...p, foto: nuevo.foto }));
+    actualizarUsuarioSesion({ foto: nuevo.foto });
+    setMensaje(
+      foto ? 'Tu foto de perfil se actualizó.' : 'Quitaste tu foto de perfil.'
+    );
+  }
+
+  function cerrarEliminar() {
+    setEliminando(false);
+    setClaveEliminar('');
+    setErrorEliminar('');
+  }
+
+  async function eliminarCuenta(evento) {
+    evento.preventDefault();
+    if (!claveEliminar) {
+      setErrorEliminar('Escribe tu contraseña para confirmar.');
+      return;
+    }
+    setProcesandoEliminar(true);
+    setErrorEliminar('');
+    try {
+      await api.post('/perfil/eliminar-cuenta', { contrasena: claveEliminar });
+      cerrarSesion();
+      navegar('/', { replace: true });
+    } catch (err) {
+      setErrorEliminar(
+        err.detalles?.[0]?.mensaje ||
+          err.message ||
+          'No se pudo eliminar la cuenta.'
+      );
+      setProcesandoEliminar(false);
     }
   }
 
@@ -246,6 +320,25 @@ export default function MiPerfil() {
         {ROLES[rol]} · Revisa y actualiza tus datos. Solo tú puedes ver y editar
         esta información.
       </p>
+
+      <div className="perfil-cabecera tarjeta formulario--medio">
+        <SelectorFotoPerfil
+          foto={perfil.foto}
+          nombre={perfil.nombre}
+          apellido={perfil.apellido}
+          onCambio={guardarFoto}
+        />
+        <div className="perfil-cabecera__datos">
+          <p className="perfil-cabecera__nombre">
+            {perfil.nombre} {perfil.apellido}
+          </p>
+          <p className="texto-sec">{perfil.correo}</p>
+          <p className="perfil-cabecera__desde">
+            <CalendarHeart size={15} aria-hidden="true" />
+            Te uniste el {fechaIngreso(perfil.fecha_registro)}
+          </p>
+        </div>
+      </div>
 
       <form
         className="formulario formulario--medio tarjeta"
@@ -360,6 +453,44 @@ export default function MiPerfil() {
                 onCambio={cambiar}
                 error={errores.especialidad}
               />
+              <Campo
+                id="universidad"
+                etiqueta="Universidad"
+                valor={valores.universidad}
+                onCambio={cambiar}
+                error={errores.universidad}
+                maxLength={100}
+              />
+              <Campo
+                id="anios_experiencia"
+                etiqueta="Años de experiencia"
+                valor={valores.anios_experiencia}
+                onCambio={cambiar}
+                error={errores.anios_experiencia}
+                inputMode="numeric"
+                maxLength={2}
+              />
+            </div>
+            <div className={`campo${errores.biografia ? ' campo--error' : ''}`}>
+              <label htmlFor="biografia">Presentación breve</label>
+              <textarea
+                id="biografia"
+                rows={4}
+                value={valores.biografia}
+                maxLength={MAX_BIOGRAFIA}
+                onChange={(e) => cambiar('biografia', e.target.value)}
+                aria-invalid={Boolean(errores.biografia)}
+              />
+              {errores.biografia ? (
+                <span className="campo__error" role="alert">
+                  {errores.biografia}
+                </span>
+              ) : (
+                <span className="campo__ayuda">
+                  Cuéntale a los propietarios quién eres.{' '}
+                  {String(valores.biografia ?? '').length}/{MAX_BIOGRAFIA}
+                </span>
+              )}
             </div>
           </>
         )}
@@ -426,6 +557,83 @@ export default function MiPerfil() {
           </button>
         </div>
       </form>
+
+      {rol === 'propietario' && (
+        <div className="formulario formulario--medio tarjeta zona-peligro">
+          <h2 className="formulario__seccion">Eliminar cuenta</h2>
+          <p className="texto-sec">
+            Al eliminar tu cuenta dejarás de poder iniciar sesión, tus mascotas
+            quedarán inactivas y se cancelarán tus citas pendientes. La historia
+            clínica de tus mascotas se conserva en la clínica. Si más adelante
+            quieres volver, tendrás que pedirlo en la clínica.
+          </p>
+          <div className="formulario__acciones">
+            <button
+              type="button"
+              className="boton boton--peligro"
+              onClick={() => setEliminando(true)}
+            >
+              <Trash2 size={16} aria-hidden="true" /> Eliminar mi cuenta
+            </button>
+          </div>
+        </div>
+      )}
+
+      {eliminando && (
+        <div
+          className="modal__fondo"
+          role="presentation"
+          onClick={cerrarEliminar}
+        >
+          <form
+            className="modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="eliminar-titulo"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={eliminarCuenta}
+            noValidate
+          >
+            <h2 id="eliminar-titulo" className="modal__titulo">
+              ¿Eliminar tu cuenta?
+            </h2>
+            <p className="texto-sec">
+              Esta acción cierra tu sesión y no se puede deshacer desde la
+              plataforma. Escribe tu contraseña para confirmar.
+            </p>
+            <Campo
+              id="contrasena_eliminar"
+              etiqueta="Contraseña *"
+              tipo="password"
+              valor={claveEliminar}
+              onCambio={(_, v) => {
+                setClaveEliminar(v);
+                setErrorEliminar('');
+              }}
+              error={errorEliminar}
+              autoComplete="current-password"
+              autoFocus
+            />
+            <div className="formulario__acciones">
+              <button
+                type="button"
+                className="boton boton--claro"
+                onClick={cerrarEliminar}
+                disabled={procesandoEliminar}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="boton boton--peligro"
+                disabled={procesandoEliminar}
+              >
+                {procesandoEliminar ? 'Eliminando…' : 'Sí, eliminar mi cuenta'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

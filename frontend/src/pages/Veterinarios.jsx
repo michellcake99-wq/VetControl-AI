@@ -5,6 +5,7 @@ import { api } from '../services/api.js';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 import ModalConfirmar from '../components/ModalConfirmar.jsx';
+import Avatar from '../components/Avatar.jsx';
 
 export default function Veterinarios() {
   const location = useLocation();
@@ -110,7 +111,13 @@ export default function Veterinarios() {
         <div className="lista-filas">
           {veterinarios.map((v) => (
             <div key={v.id_veterinario} className="tarjeta fila-entidad">
-              <div>
+              <Avatar
+                className="avatar-iniciales avatar-iniciales--teal"
+                foto={v.foto}
+                nombre={v.nombre}
+                apellido={v.apellido}
+              />
+              <div className="fila-entidad__datos">
                 <p className="fila-entidad__titulo">
                   {v.nombre} {v.apellido}
                 </p>

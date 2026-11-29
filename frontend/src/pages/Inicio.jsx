@@ -316,10 +316,7 @@ export default function Inicio() {
         <div className="hola__texto">
           <p className="hola__fecha">{fechaLarga()}</p>
           <h1 id="hola-titulo" className="hola__titulo">
-            ¡Hola, {cuenta.nombre}!{' '}
-            <span className="hola__mano" aria-hidden="true">
-              👋
-            </span>
+            ¡Hola, {cuenta.nombre}!
           </h1>
           <p className="hola__lema">{LEMAS[rol]}</p>
           <p className="hola__sub">{SUBTITULOS[rol]}</p>

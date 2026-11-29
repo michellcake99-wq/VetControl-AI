@@ -3,9 +3,9 @@ import { X } from 'lucide-react';
 import emblema from '../assets/logo-emblema.png';
 import { navItems } from '../routes.js';
 import { usuario } from '../data/mockData.js';
-import { iniciales } from '../utils/format.js';
 import BotonCerrarSesion from './BotonCerrarSesion.jsx';
-import { obtenerSesion } from '../utils/sesion.js';
+import { ContenidoAvatar } from './Avatar.jsx';
+import { useCuenta } from '../utils/useCuenta.js';
 
 const ETIQUETAS_ROL = {
   propietario: 'Propietario/a',
@@ -16,7 +16,7 @@ const ETIQUETAS_ROL = {
 export default function Sidebar({ abierto, onCerrar }) {
   // Ep7-Hu1: el menú se arma con el rol del usuario que inició sesión (Ep3-Hu15).
   // Los datos de ejemplo de mockData.js solo se usan si por algún motivo no hay sesión.
-  const cuenta = obtenerSesion()?.usuario ?? usuario;
+  const cuenta = useCuenta() ?? usuario;
   const rol = cuenta.rol;
   const etiquetaRol = ETIQUETAS_ROL[rol] ?? rol;
   const itemsVisibles = navItems.filter(
@@ -81,7 +81,11 @@ export default function Sidebar({ abierto, onCerrar }) {
         </Link>
         <Link to="/perfil" className="sidebar__bloque">
           <span className="circulo circulo--cuenta" aria-hidden="true">
-            {iniciales(cuenta.nombre, cuenta.apellido)}
+            <ContenidoAvatar
+              foto={cuenta.foto}
+              nombre={cuenta.nombre}
+              apellido={cuenta.apellido}
+            />
           </span>
           <span>
             <span className="sidebar__titulo">Mi cuenta</span>

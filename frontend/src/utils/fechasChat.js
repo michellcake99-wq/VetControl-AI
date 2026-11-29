@@ -83,10 +83,11 @@ export function fechaCompleta(iso) {
 export const cambiaDeDia = (isoA, isoB) =>
   dia(new Date(isoA)).getTime() !== dia(new Date(isoB)).getTime();
 
-/** Conversaciones de la más reciente a la más antigua (por su último mensaje o, si no tiene, su creación). */
+/** Las fijadas primero; después, de la más reciente a la más antigua (por su último mensaje o, si no tiene, su creación). */
 export const ordenarConversaciones = (lista) =>
   [...lista].sort(
     (a, b) =>
+      Number(Boolean(b.fijada)) - Number(Boolean(a.fijada)) ||
       new Date(b.ultimo_mensaje?.fecha_envio ?? b.fecha_registro) -
-      new Date(a.ultimo_mensaje?.fecha_envio ?? a.fecha_registro)
+        new Date(a.ultimo_mensaje?.fecha_envio ?? a.fecha_registro)
   );

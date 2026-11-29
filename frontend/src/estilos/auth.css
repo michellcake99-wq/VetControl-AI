@@ -265,19 +265,36 @@
   margin-top: 4px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #0f5c72, #0a4558);
+  /* Al pasar el mouse, un degradado turquesa barre el botón de izquierda a derecha */
+  background-image:
+    linear-gradient(100deg, #138aa3, #1f9a8c),
+    linear-gradient(180deg, #0f5c72, #0a4558);
+  background-repeat: no-repeat;
+  background-size:
+    0% 100%,
+    100% 100%;
   box-shadow: 0 10px 22px rgba(10, 77, 97, 0.28);
   font-size: 17px;
   font-weight: 700;
   color: var(--c-blanco);
   cursor: pointer;
   transition:
+    background-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     transform 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.25s ease;
 }
 .auth .auth__enviar:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(10, 77, 97, 0.34);
+  background-size:
+    100% 100%,
+    100% 100%;
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 30px -6px rgba(10, 77, 97, 0.5),
+    0 0 0 5px rgba(65, 179, 163, 0.28);
+}
+.auth .auth__enviar:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 4px 10px rgba(10, 77, 97, 0.3);
 }
 .auth__enviar:disabled {
   opacity: 0.7;

@@ -23,30 +23,64 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   padding: 14px 24px;
   border-radius: var(--r-control);
   border: 1.5px solid var(--c-primario);
-  background: var(--c-primario);
+  background-color: var(--c-primario);
+  /* Hover: un relleno que barre el botón, elevación, sombra de color y el icono que crece */
+  background-image: linear-gradient(90deg, #17647a, #1a7a8a);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
   color: var(--c-blanco);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   transition:
-    background 0.15s,
-    color 0.15s;
+    background-size 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+.lp-boton svg {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .lp-boton:hover {
-  background: var(--c-primario-activo);
-  border-color: var(--c-primario-activo);
+  background-size: 100% 100%;
+  border-color: #1a7a8a;
+  transform: translateY(-3px);
+  box-shadow:
+    0 12px 24px -8px rgba(12, 74, 94, 0.6),
+    0 0 0 4px rgba(65, 179, 163, 0.28);
+}
+.lp-boton:hover svg {
+  transform: scale(1.15) rotate(-6deg);
+}
+.lp-boton:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
 }
 .lp-boton--borde {
-  background: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(var(--c-primario), var(--c-primario));
   color: var(--c-primario);
 }
 .lp-boton--borde:hover {
-  background: var(--c-primario);
   color: var(--c-blanco);
+  border-color: var(--c-primario);
+  box-shadow: 0 12px 24px -10px rgba(12, 74, 94, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-boton,
+  .lp-boton svg {
+    transition: none;
+  }
+  .lp-boton:hover {
+    transform: none;
+  }
 }
 
 /* ---------- Logo ---------- */
@@ -300,10 +334,12 @@
   gap: 12px;
 }
 .lp-hero .lp-boton--borde {
-  background: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.7);
 }
-.lp-hero .lp-boton--borde:hover {
-  background: var(--c-primario);
+.lp-hero__nota {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--c-texto-sec);
 }
 .lp-hero__stats {
   display: flex;
@@ -844,11 +880,6 @@
   line-height: 1.1;
   color: var(--c-primario);
 }
-.lp-app-hola__mano {
-  display: inline-block;
-  transform-origin: 70% 70%;
-  animation: lp-saludar 2.4s ease-in-out 0.6s 2;
-}
 .lp-app-hola__lema {
   margin: 8px 0 3px;
   font-size: 15px;
@@ -1374,21 +1405,6 @@
   }
   50% {
     box-shadow: 0 0 0 6px rgba(65, 179, 163, 0);
-  }
-}
-@keyframes lp-saludar {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
-  }
-  10%,
-  30% {
-    transform: rotate(14deg);
-  }
-  20%,
-  40% {
-    transform: rotate(-8deg);
   }
 }
 

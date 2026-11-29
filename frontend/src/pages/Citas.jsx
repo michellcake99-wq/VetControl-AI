@@ -8,6 +8,7 @@ import {
   CheckCheck,
   Clock,
   Plus,
+  Stethoscope,
   UserX,
 } from 'lucide-react';
 import { api } from '../services/api.js';
@@ -277,6 +278,14 @@ export default function Citas() {
                             >
                               <Check size={14} /> Confirmar
                             </button>
+                          )}
+                          {rol === 'veterinario' && (
+                            <Link
+                              to={`/consultas/nueva?mascota=${c.id_mascota}&cita=${c.id_cita}&iniciar=1`}
+                              className="boton boton--oscuro boton--peq"
+                            >
+                              <Stethoscope size={14} /> Iniciar consulta
+                            </Link>
                           )}
                           {esPersonal && c.estado === 'confirmada' && (
                             <button

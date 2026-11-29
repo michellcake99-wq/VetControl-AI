@@ -5,15 +5,15 @@ const { sinRomper, sincronizarVacunasRelacionadas, cancelarRecordatoriosTratamie
 const { esPersonal, obtenerMascotaAutorizada, obtenerHistoriaAutorizada } = require('../utils/acceso');
 
 const NOMBRE_VETERINARIO = `(SELECT u.nombre || ' ' || u.apellido FROM veterinarios v
-                              JOIN usuarios u ON u.id_usuario = v.id_usuario
-                             WHERE v.id_veterinario = c.id_veterinario) AS nombre_veterinario`;
+                            JOIN usuarios u ON u.id_usuario = v.id_usuario
+                            WHERE v.id_veterinario = c.id_veterinario) AS nombre_veterinario`;
 
 // Ep4-Hu1: datos de una vacuna aplicada + quién la aplicó + datos del catálogo
 const SELECT_VACUNA = `SELECT va.*,
         (SELECT u.nombre || ' ' || u.apellido FROM veterinarios v JOIN usuarios u ON u.id_usuario = v.id_usuario
-          WHERE v.id_veterinario = va.id_veterinario) AS nombre_veterinario,
+            WHERE v.id_veterinario = va.id_veterinario) AS nombre_veterinario,
         cv.especie AS especie_catalogo, cv.dias_refuerzo
-   FROM vacunas va LEFT JOIN catalogo_vacunas cv ON cv.id_catalogo = va.id_catalogo`;
+    FROM vacunas va LEFT JOIN catalogo_vacunas cv ON cv.id_catalogo = va.id_catalogo`;
 // Carné en orden cronológico (de la primera aplicación a la más reciente)
 const ORDEN_CARNE = 'ORDER BY va.fecha_aplicacion, va.id_vacuna';
 
@@ -136,6 +136,11 @@ async function crearConsulta(req, res) {
 
         const { text, values } = construirInsert('consultas', datos);
         const { rows } = await cliente.query(text, values);
+        // Consulta en curso: al finalizar, el borrador de este veterinario para esta mascota ya no hace falta
+        await cliente.query(
+            'DELETE FROM consultas_borrador WHERE id_veterinario = $1 AND id_mascota = $2',
+            [req.usuario.id_veterinario, historia.id_mascota]
+        );
         // Mantener actualizado el peso actual de la mascota
         if (datos.peso_kg) {
             await cliente.query('UPDATE mascotas SET peso_kg = $1 WHERE id_mascota = $2', [datos.peso_kg, historia.id_mascota]);

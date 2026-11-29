@@ -15,7 +15,7 @@
 
 BEGIN;
 
-DROP TABLE IF EXISTS tokens_recuperacion, intentos_login, interacciones_ia, auditoria, horarios_veterinario, mensajes, conversaciones, recordatorios,
+DROP TABLE IF EXISTS consultas_borrador, preferencias_chat, conversaciones_usuario, tokens_recuperacion, intentos_login, interacciones_ia, auditoria, horarios_veterinario, mensajes, conversaciones, recordatorios,
   seguimiento_peso, evoluciones_tratamiento, tratamientos, vacunas, catalogo_vacunas, consultas, historias_clinicas, citas, mascotas,
   veterinarios, propietarios, usuarios, roles CASCADE;
 DROP TYPE IF EXISTS sexo_mascota, estado_cita, estado_tratamiento,
@@ -55,8 +55,10 @@ CREATE TABLE usuarios (
   correo               VARCHAR(120) NOT NULL UNIQUE,
   contrasena_hash      VARCHAR(255) NOT NULL,
   activo               BOOLEAN      NOT NULL DEFAULT TRUE,
+  foto                 TEXT,        -- foto de perfil como data URL (se reduce en el navegador)
   fecha_registro       TIMESTAMPTZ  NOT NULL DEFAULT now(),
-  fecha_actualizacion  TIMESTAMPTZ  NOT NULL DEFAULT now()
+  fecha_actualizacion  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT usuarios_foto_check CHECK (foto IS NULL OR length(foto) <= 500000)
 );
 
 -- Perfil del propietario: solo datos que NO están en usuarios (3FN).
@@ -78,6 +80,9 @@ CREATE TABLE veterinarios (
   tarjeta_profesional  VARCHAR(30) UNIQUE,      -- se completa después del registro
   especialidad         VARCHAR(80),
   telefono             VARCHAR(20),
+  universidad          VARCHAR(100),
+  anios_experiencia    SMALLINT CHECK (anios_experiencia IS NULL OR anios_experiencia BETWEEN 0 AND 70),
+  biografia            VARCHAR(400),
   fecha_registro       TIMESTAMPTZ NOT NULL DEFAULT now(),
   fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -184,6 +189,19 @@ CREATE TABLE consultas (
   fecha_actualizacion      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_consultas_historia ON consultas(id_historia, fecha DESC);
+
+-- Consulta en curso: lo que el veterinario va diligenciando mientras atiende (guardado automático).
+-- No es parte de la historia clínica hasta que se finaliza la consulta (migración 015)
+CREATE TABLE consultas_borrador (
+  id_borrador          SERIAL PRIMARY KEY,
+  id_veterinario       INT NOT NULL REFERENCES veterinarios(id_veterinario) ON DELETE CASCADE,
+  id_mascota           INT NOT NULL REFERENCES mascotas(id_mascota) ON DELETE CASCADE,
+  id_cita              INT REFERENCES citas(id_cita) ON DELETE SET NULL,
+  datos                JSONB NOT NULL CHECK (length(datos::text) <= 80000),   -- { valores, tratamientos }
+  fecha_inicio         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (id_veterinario, id_mascota)
+);
 
 CREATE TABLE tratamientos (
   id_tratamiento       SERIAL PRIMARY KEY,
@@ -339,6 +357,30 @@ CREATE TABLE mensajes (
   fecha_envio      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_mensajes_conversacion ON mensajes(id_conversacion, fecha_envio);
+
+-- Mejoras del chat: lo que cada usuario organiza y personaliza (migración 013)
+CREATE TABLE preferencias_chat (
+  id_usuario           INT PRIMARY KEY REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+  fondo                VARCHAR(20) NOT NULL DEFAULT 'predeterminado'
+                         CHECK (fondo IN ('predeterminado', 'claro', 'menta', 'cielo', 'lavanda', 'arena', 'noche')),
+  color_burbujas       VARCHAR(20) NOT NULL DEFAULT 'azul'
+                         CHECK (color_burbujas IN ('azul', 'verde', 'morado', 'naranja', 'rosa', 'grafito')),
+  agrupar_por_mascota  BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Imagen de fondo elegida por el usuario (data URL ya reducida; NULL = sin imagen). Migración 014
+  fondo_imagen         TEXT CONSTRAINT preferencias_chat_fondo_imagen_tamano
+                         CHECK (fondo_imagen IS NULL OR length(fondo_imagen) <= 420000),
+  fecha_actualizacion  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Fijar y archivar son individuales: cada participante organiza su propia copia
+CREATE TABLE conversaciones_usuario (
+  id_conversacion  INT NOT NULL REFERENCES conversaciones(id_conversacion) ON DELETE CASCADE,
+  id_usuario       INT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+  fijada           BOOLEAN NOT NULL DEFAULT FALSE,
+  archivada        BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (id_conversacion, id_usuario)
+);
+CREATE INDEX idx_conversaciones_usuario_usuario ON conversaciones_usuario(id_usuario);
 
 -- ---------------------------------------------------------------------
 --  Auditoría de cambios en la información clínica

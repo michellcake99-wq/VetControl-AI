@@ -13,9 +13,13 @@ const id = validar(esquemas.parametroId, 'params');
 router.use(verificarToken, cargarPerfil, permitirRoles('propietario', 'veterinario'));
 
 router.get('/veterinarios', permitirRoles('propietario'), c.listarVeterinarios);
+router.get('/preferencias', c.obtenerPreferencias);
+router.put('/preferencias', validar(esquemas.chatPreferencias), c.actualizarPreferencias);
 router.get('/', c.listar);
 router.post('/', permitirRoles('propietario'), validar(esquemas.conversacionCrear), c.crear);
 router.get('/:id/mensajes', id, c.listarMensajes);
 router.put('/:id/leidos', id, c.marcarLeidos);
+router.put('/:id/fijar', id, validar(esquemas.conversacionFijar), c.fijar);
+router.put('/:id/archivar', id, validar(esquemas.conversacionArchivar), c.archivar);
 
 module.exports = router;

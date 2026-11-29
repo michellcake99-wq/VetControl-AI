@@ -268,6 +268,19 @@ button {
   background: var(--c-nav);
   font-size: 13px;
   font-weight: 700;
+  overflow: hidden;
+}
+/* Foto de perfil dentro de cualquier círculo de avatar */
+.avatar__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.circulo,
+.avatar-iniciales {
+  overflow: hidden;
 }
 
 /* ---------- Saludo ---------- */
@@ -355,24 +368,15 @@ button {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 0.15s;
-}
-.boton:hover {
-  filter: brightness(1.08);
 }
 .boton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  filter: none;
 }
 .boton--claro {
-  background: var(--c-blanco);
+  background-color: var(--c-blanco);
   color: var(--c-primario);
   border: 1px solid var(--c-borde);
-}
-.boton--claro:hover {
-  background: var(--c-panel);
-  filter: none;
 }
 .boton--oscuro {
   background: var(--c-primario);
@@ -645,6 +649,10 @@ a.cita:hover {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+.fila-entidad__datos {
+  flex: 1;
+  min-width: 0;
 }
 .fila-entidad__titulo {
   font-size: 15px;
@@ -928,18 +936,6 @@ a.cita:hover {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.historia__volver {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-texto-sec);
-  text-decoration: none;
-}
-.historia__volver:hover {
-  color: var(--c-primario);
 }
 .historia__form {
   display: flex;
@@ -1790,9 +1786,6 @@ a.formato__accion {
 }
 .boton--cancelar {
   color: #b23b3b;
-}
-.boton--cancelar:hover {
-  background: #fde8e8;
 }
 .leyenda-citas {
   display: flex;
@@ -3021,16 +3014,6 @@ a.registro:hover {
   }
 }
 
-/* Flecha para devolverse (formularios) */
-.boton-volver {
-  border: 0;
-  background: none;
-  padding: 4px 0;
-  margin-bottom: 6px;
-  font-family: inherit;
-  cursor: pointer;
-}
-
 /* ---------- Mascotas / Pacientes: tarjetas que abren la ficha ---------- */
 .rejilla-pacientes {
   display: grid;
@@ -3270,26 +3253,6 @@ a.registro:hover {
   font-weight: 800;
   color: var(--c-primario);
   line-height: 1.1;
-}
-.hola__mano {
-  display: inline-block;
-  transform-origin: 70% 70%;
-  animation: saludar 2.4s ease-in-out 0.6s 2;
-}
-@keyframes saludar {
-  0%,
-  60%,
-  100% {
-    transform: rotate(0);
-  }
-  10%,
-  30% {
-    transform: rotate(14deg);
-  }
-  20%,
-  40% {
-    transform: rotate(-8deg);
-  }
 }
 .hola__lema {
   margin: 10px 0 4px;
@@ -3857,7 +3820,6 @@ a.registro:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hola__mano,
   .hola__icono {
     animation: none;
   }
@@ -4295,4 +4257,318 @@ a.pendiente--vencido:hover {
   background: var(--c-panel);
   font-weight: 700;
   color: var(--c-primario);
+}
+
+/* ---------- Tipografía de los títulos de cada sección ---------- */
+:root {
+  --f-titulo:
+    'Plus Jakarta Sans Variable', 'Inter Variable', system-ui, sans-serif;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--f-titulo);
+  letter-spacing: -0.015em;
+}
+
+/* ---------- Botones con hover llamativo ----------
+   Un relleno de color que barre el botón de izquierda a derecha, elevación con sombra
+   de color, el icono que crece un poco y un efecto de «hundirse» al presionar. */
+.boton,
+.historia__volver,
+.boton-volver {
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  transition:
+    background-size 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+.boton svg,
+.historia__volver svg {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.boton:hover:not(:disabled) {
+  background-size: 100% 100%;
+  transform: translateY(-2px);
+}
+.boton:hover:not(:disabled) svg {
+  transform: scale(1.15);
+}
+.boton:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+/* Oscuro (iniciar sesión, guardar, crear…): barre hacia un verde azulado con un halo */
+.boton--oscuro {
+  background-image: linear-gradient(90deg, #17647a, #1a7a8a);
+}
+.boton--oscuro:hover:not(:disabled) {
+  box-shadow:
+    0 10px 22px -8px rgba(12, 74, 94, 0.65),
+    0 0 0 4px rgba(65, 179, 163, 0.28);
+}
+/* Claro (cancelar, secundarios): se llena con el color principal y el texto se vuelve blanco */
+.boton--claro {
+  background-image: linear-gradient(var(--c-primario), var(--c-primario));
+}
+.boton--claro:hover:not(:disabled) {
+  color: var(--c-blanco);
+  border-color: var(--c-primario);
+  box-shadow: 0 10px 22px -10px rgba(12, 74, 94, 0.6);
+}
+.boton--peligro {
+  background-image: linear-gradient(90deg, #b83b3b, #a32f2f);
+}
+.boton--peligro:hover:not(:disabled) {
+  box-shadow:
+    0 10px 22px -8px rgba(184, 59, 59, 0.65),
+    0 0 0 4px rgba(217, 79, 79, 0.25);
+}
+.boton--claro.boton--cancelar {
+  background-image: linear-gradient(#fde8e8, #fde8e8);
+}
+.boton--claro.boton--cancelar:hover:not(:disabled) {
+  color: #b23b3b;
+  border-color: #e9b3b3;
+  box-shadow: 0 10px 22px -12px rgba(184, 59, 59, 0.5);
+}
+
+/* ---------- «Volver» con forma de botón ---------- */
+.historia__volver,
+.boton-volver {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px 0 14px;
+  margin-bottom: 6px;
+  border: 1px solid var(--c-borde);
+  border-radius: var(--r-control);
+  background-color: var(--c-blanco);
+  background-image: linear-gradient(var(--c-primario), var(--c-primario));
+  color: var(--c-primario);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 74, 94, 0.08);
+  cursor: pointer;
+}
+.historia__volver:hover,
+.boton-volver:hover {
+  background-size: 100% 100%;
+  color: var(--c-blanco);
+  border-color: var(--c-primario);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(12, 74, 94, 0.6);
+}
+.historia__volver:hover svg,
+.boton-volver:hover svg {
+  transform: translateX(-4px);
+}
+.historia__volver:active,
+.boton-volver:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boton,
+  .boton svg,
+  .historia__volver,
+  .boton-volver,
+  .historia__volver svg {
+    transition: none;
+  }
+  .boton:hover:not(:disabled),
+  .historia__volver:hover,
+  .boton-volver:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Consulta en curso (borrador que se guarda solo) ---------- */
+.en-curso {
+  position: sticky;
+  top: 8px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 10px 16px;
+  border: 1px solid #bfe3dc;
+  border-radius: var(--r-control);
+  background: #effaf7;
+  box-shadow: 0 6px 18px -10px rgba(12, 74, 94, 0.45);
+}
+.en-curso__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.en-curso__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-primario);
+}
+.en-curso__tiempo {
+  font-weight: 600;
+  color: var(--c-texto-sec);
+}
+.en-curso__punto {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: #2bb673;
+  animation: en-curso-pulso 1.8s ease-out infinite;
+}
+@keyframes en-curso-pulso {
+  0% {
+    box-shadow: 0 0 0 0 rgba(43, 182, 115, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(43, 182, 115, 0);
+  }
+}
+.en-curso__estado {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-texto-sec);
+}
+.en-curso__estado--error {
+  color: #a33a2a;
+}
+.en-curso__retomada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 8px;
+  border-top: 1px dashed #bfe3dc;
+  font-size: 13px;
+  color: var(--c-primario);
+}
+.en-curso-lista {
+  margin: 18px 0 8px;
+}
+.en-curso-lista__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+.en-curso-lista ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.en-curso-lista__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-left: 4px solid #2bb673;
+}
+.en-curso-lista__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.en-curso-lista__datos .texto-sec {
+  margin: 0;
+  font-size: 12px;
+}
+.en-curso-lista__acciones {
+  display: flex;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .en-curso__punto {
+    animation: none;
+  }
+}
+
+/* ---------- Mi perfil: foto, fecha de ingreso y eliminar cuenta ---------- */
+.perfil-cabecera {
+  margin-top: 18px;
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.perfil-cabecera + .formulario--medio {
+  margin-top: 20px;
+}
+.perfil-cabecera__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.perfil-cabecera__nombre {
+  font-family: var(--f-titulo);
+  font-size: 20px;
+  font-weight: 700;
+}
+.perfil-cabecera__desde {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-acento);
+}
+.foto-perfil {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.foto-perfil__circulo {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--c-nav);
+  font-size: 30px;
+  font-weight: 700;
+  border: 3px solid var(--c-blanco);
+  box-shadow: 0 0 0 2px var(--c-nav);
+}
+.foto-perfil__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+}
+.foto-perfil__ayuda {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.zona-peligro {
+  border-color: #f0c4c4;
+}
+.zona-peligro .formulario__seccion {
+  border-bottom-color: #d94f4f;
+  color: #a32f2f;
 }

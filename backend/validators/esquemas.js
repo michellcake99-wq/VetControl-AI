@@ -104,6 +104,23 @@ const camposConsulta = {
 const consultaCrear = z.object(camposConsulta);
 const consultaActualizar = z.object(camposConsulta).omit({ id_cita: true }).partial().refine(noVacio, alMenosUno);
 
+// Consulta en curso: borrador que el veterinario va guardando mientras atiende. Los valores son los del
+// formulario (texto o número); no se validan como una consulta completa porque aún está a medias.
+const valorBorrador = z.union([
+    z.string().max(5000), z.number().finite(), z.boolean(), z.null(),
+    z.record(z.string().max(60), z.string().max(10).nullable()),   // órganos y sistemas
+]);
+const borradorGuardar = z.object({
+    id_mascota: z.number({ message: 'id_mascota es obligatorio' }).int().positive(),
+    id_cita: z.number().int().positive().nullish(),
+    datos: z.object({
+        valores: z.record(z.string().max(60), valorBorrador)
+            .refine((v) => Object.keys(v).length <= 60, 'Demasiados campos'),
+        tratamientos: z.array(z.record(z.string().max(60), z.union([z.string().max(2000), z.number().finite(), z.null()]))).max(20),
+    }).strict('Campo no permitido')
+        .refine((d) => JSON.stringify(d).length <= 60000, 'El borrador es demasiado grande'),
+}).strict('Campo no permitido');
+
 const fechasCoherentes = (d) => !d.fecha_inicio || !d.fecha_fin || d.fecha_fin >= d.fecha_inicio;
 const errorFechas = { message: 'fecha_fin no puede ser anterior a fecha_inicio', path: ['fecha_fin'] };
 const camposTratamiento = {
@@ -176,6 +193,33 @@ const mensajesListar = z.object({
         .min(1, 'limite debe estar entre 1 y 100').max(100, 'limite debe estar entre 1 y 100').default(30),
 });
 
+// Mejoras del chat: opciones de personalización (deben coincidir con los CHECK de preferencias_chat
+// y con frontend/src/utils/chatPersonalizacion.js)
+const FONDOS_CHAT = ['predeterminado', 'claro', 'menta', 'cielo', 'lavanda', 'arena', 'noche'];
+const COLORES_BURBUJAS = ['azul', 'verde', 'morado', 'naranja', 'rosa', 'grafito'];
+
+// Imagen de fondo del chat: el navegador la reduce y la manda como data URL (null = quitarla)
+const FONDO_IMAGEN_MAX = 400000;
+const fondoImagen = z.string()
+    .max(FONDO_IMAGEN_MAX, 'La imagen de fondo es demasiado pesada (máximo 400 KB después de reducirla)')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'La imagen de fondo debe ser JPG, PNG o WebP')
+    .nullable();
+
+const chatPreferencias = z.object({
+    fondo: z.enum(FONDOS_CHAT, { message: `fondo debe ser uno de: ${FONDOS_CHAT.join(', ')}` }),
+    color_burbujas: z.enum(COLORES_BURBUJAS, { message: `color_burbujas debe ser uno de: ${COLORES_BURBUJAS.join(', ')}` }),
+    agrupar_por_mascota: z.boolean({ message: 'agrupar_por_mascota debe ser verdadero o falso' }),
+    fondo_imagen: fondoImagen,
+}).strict('Campo no permitido').partial().refine(noVacio, alMenosUno);
+
+const conversacionFijar = z.object({ fijada: z.boolean({ message: 'fijada debe ser verdadero o falso' }) });
+const conversacionArchivar = z.object({ archivada: z.boolean({ message: 'archivada debe ser verdadero o falso' }) });
+
+// Lupa del chat: busca por contacto, mascota o texto de los mensajes
+const conversacionesListar = z.object({
+    q: z.string().trim().max(60, 'La búsqueda admite máximo 60 caracteres').optional(),
+});
+
 const mensajeEnviar = z.object({
     id_conversacion: idPositivo,
     contenido: z.string().trim()
@@ -230,15 +274,30 @@ const iaConsultar = z.object({
 // Si llega el correo o el rol se rechaza con un mensaje claro (no se pueden cambiar desde el perfil)
 const sinCorreoNiRol = (d) => !('correo' in d) && !('rol' in d) && !('id_rol' in d);
 const errorCorreoRol = { message: 'El correo y el rol no se pueden modificar', path: ['correo'] };
-const perfilBase = { nombre: texto(80), apellido: texto(80) };
+// Foto de perfil como data URL (el navegador la reduce antes de enviarla); null la quita
+const fotoPerfil = z.string()
+    .max(FOTO_MAX, 'La foto es demasiado pesada (máximo 350 KB después de reducirla)')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'La foto debe ser una imagen JPG, PNG o WebP')
+    .nullable();
+const perfilBase = { nombre: texto(80), apellido: texto(80), foto: fotoPerfil };
 const armarPerfil = (campos) =>
     z.looseObject(campos).partial().refine(noVacio, alMenosUno).refine(sinCorreoNiRol, errorCorreoRol)
         .transform((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k in campos)));
 const perfilActualizar = {
     propietario: armarPerfil({ ...perfilBase, telefono, direccion: textoOpc(150), tipo_documento: tipoDocumento, numero_documento: numeroDocumento }),
-    veterinario: armarPerfil({ ...perfilBase, telefono, especialidad: texto(80), tarjeta_profesional: texto(30) }),
+    veterinario: armarPerfil({
+        ...perfilBase, telefono, especialidad: texto(80), tarjeta_profesional: texto(30),
+        universidad: textoOpc(100),
+        anios_experiencia: z.number({ error: 'Escribe un número' }).int('Debe ser un número entero')
+            .min(0, 'No puede ser negativo').max(70, 'Máximo 70 años').nullable(),
+        biografia: textoOpc(400),
+    }),
     administrador: armarPerfil(perfilBase),
 };
+// Eliminar la propia cuenta (solo propietarios): se pide la contraseña para confirmar
+const perfilEliminarCuenta = z.object({
+    contrasena: z.string().min(1, 'Escribe tu contraseña para confirmar'),
+});
 const perfilContrasena = z.object({
     contrasena_actual: z.string().min(1, 'Escribe tu contraseña actual'),
     contrasena_nueva: z.string().min(8, 'La contraseña debe tener mínimo 8 caracteres').max(72, 'Máximo 72 caracteres'),
@@ -269,11 +328,12 @@ module.exports = {
     parametroId,
     propietarioCrear, propietarioActualizar,
     mascotaCrear, mascotaActualizar,
-    historiaActualizar, consultaCrear, consultaActualizar,
+    historiaActualizar, consultaCrear, consultaActualizar, borradorGuardar,
     tratamientoCrear, tratamientoActualizar, vacunaCrear, vacunaActualizar, evolucionCrear, seguimientoCrear,
     conversacionCrear, mensajesListar, mensajeEnviar,
+    chatPreferencias, conversacionFijar, conversacionArchivar, conversacionesListar, FONDOS_CHAT, COLORES_BURBUJAS,
     veterinarioCrear, veterinarioActualizar, horarioCrear, horarioActualizar,
-    perfilActualizar, perfilContrasena,
+    perfilActualizar, perfilContrasena, perfilEliminarCuenta,
     olvideContrasena, verificarTokenRecuperacion, restablecerContrasena,
     iaConsultar, iaResumir, iaSugerirPendiente, ORGANOS_SISTEMAS, ACTITUDES,
 };
