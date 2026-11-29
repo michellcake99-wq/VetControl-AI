@@ -404,6 +404,44 @@ Estado de atención del veterinario (Ep8-Hu4):
 - Aviso fuera de horario: si un propietario envía un mensaje cuando el veterinario está fuera de su horario, el mensaje se guarda igual y la respuesta del evento `enviar_mensaje` trae además `aviso` (texto con el día y la hora en que vuelve a atender). Si está en horario, no tiene horario registrado o escribe el veterinario, no hay aviso.
 - La presencia se guarda en la memoria del servidor (un solo proceso): si se reinicia, los veterinarios aparecen fuera de línea hasta que vuelvan a conectarse.
 
+### Mejoras del chat: personalización y organización
+
+Todas las rutas son para propietario o veterinario (el administrador recibe `403`).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/conversaciones/preferencias` | `{ fondo, color_burbujas, agrupar_por_mascota, fondo_imagen }` del usuario. Sin haber elegido nada: `{ "fondo": "predeterminado", "color_burbujas": "azul", "agrupar_por_mascota": false, "fondo_imagen": null }` |
+| PUT | `/conversaciones/preferencias` | Cambia una o varias opciones (las que no se envían se conservan) y devuelve las cuatro. Al menos un campo; `400` si hay un valor no permitido o un campo desconocido |
+| PUT | `/conversaciones/:id/fijar` | `{ "fijada": true }` — fija o desfija la conversación; responde `{ id_conversacion, fijada, archivada }` |
+| PUT | `/conversaciones/:id/archivar` | `{ "archivada": true }` — archiva o restaura la conversación; responde `{ id_conversacion, fijada, archivada }` |
+| GET | `/conversaciones?q=` | La misma lista de siempre, filtrada con la lupa (ver abajo) |
+
+- Valores permitidos: `fondo` = `predeterminado`, `claro`, `menta`, `cielo`, `lavanda`, `arena`, `noche`; `color_burbujas` = `azul`, `verde`, `morado`, `naranja`, `rosa`, `grafito`; `agrupar_por_mascota` = `true` / `false`. Se guardan en la cuenta (tabla `preferencias_chat`), así que acompañan al usuario en cualquier dispositivo.
+- `fondo_imagen` es la imagen de fondo propia del chat: un data URL `data:image/(jpeg|png|webp);base64,…` de **máximo 400 KB** (el navegador la reduce antes de enviarla; `400` si no es una imagen o pesa más). `null` la quita; si el campo no se envía, la imagen no se toca. Cuando hay imagen, se dibuja sobre el color de `fondo`.
+- Fijar y archivar son **individuales**: lo que hace el propietario no cambia lo que ve el veterinario, y viceversa (tabla `conversaciones_usuario`). Solo los dos participantes pueden hacerlo (`403` para otro usuario, `404` si la conversación no existe).
+- `GET /conversaciones` agrega `fijada` y `archivada` a cada conversación y devuelve también las archivadas (la pantalla las separa en su pestaña). Orden: primero las fijadas y luego por la fecha del último mensaje.
+- `q` (opcional, máximo 60 caracteres, `400` si se pasa) busca por el nombre del contacto, el nombre de la mascota o el texto de los mensajes, sin distinguir mayúsculas ni tildes. Los caracteres `%`, `_` y `\` se buscan como texto normal.
+- Un mensaje nuevo (enviado por el evento `enviar_mensaje`) saca la conversación del archivo de **los dos** participantes, para que no se pierda en la bandeja de archivadas. Lo fijado no cambia.
+- Las pestañas Todas / Sin leer / Archivadas y la agrupación por mascota las arma la pantalla con estos datos (`archivada`, `no_leidos` e `id_mascota`).
+- Requiere las migraciones `database/migraciones/013_mejoras-chat_preferencias_y_organizacion.sql` y, para la imagen de fondo, `014_mejoras-chat_imagen_de_fondo.sql` (una base nueva ya las trae en `schema.sql`).
+
+## Consulta en curso (borrador automático)
+
+Permite al veterinario ir diligenciando la consulta **mientras atiende al paciente**: lo que escribe se guarda solo como borrador y puede retomarlo después, incluso desde otro equipo. El borrador **no es parte de la historia clínica** (no aparece en el historial ni lo ve el propietario) hasta que se finaliza la consulta. Todas las rutas son solo para veterinarios (`403` para los demás).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/consultas/borradores?mascota=` | Borradores del veterinario (el más reciente primero); `mascota` filtra por paciente. Cada uno trae `id_borrador`, `id_mascota`, `nombre_mascota`, `nombre_propietario`, `id_cita`, `datos`, `fecha_inicio` y `fecha_actualizacion` |
+| PUT | `/consultas/borradores` | `{ "id_mascota": 1, "id_cita": 5, "datos": { "valores": {…}, "tratamientos": […] } }` — crea o actualiza el borrador de esa mascota y devuelve `{ id_borrador, id_mascota, id_cita, fecha_inicio, fecha_actualizacion }`. Se llama sola mientras se escribe |
+| DELETE | `/consultas/borradores/:id` | Descarta el borrador (`204`; `404` si no existe o es de otro veterinario) |
+
+- Un veterinario tiene **un solo borrador por mascota** (guardar de nuevo lo actualiza y conserva `fecha_inicio`). Cada veterinario ve únicamente los suyos.
+- `datos.valores` son los campos del formulario (texto o número, máx. 5000 caracteres cada uno; `organos_sistemas` es un objeto `{ ojos: "N", … }`) y `datos.tratamientos` una lista de máximo 20. No se validan como una consulta completa porque aún está a medias; el borrador completo no puede pasar de ~60 KB (`400`).
+- `id_cita` (opcional) debe existir, ser de esa mascota y no estar cancelada; si un guardado posterior no la envía, se conserva. `404` si la mascota no existe.
+- **Al finalizar**, `POST /historias/:id/consultas` crea la consulta real y elimina en la misma operación el borrador de ese veterinario para esa mascota. Si la consulta no se puede crear (datos inválidos), el borrador se conserva.
+- En la pantalla: el botón **Iniciar consulta** de las citas abre el formulario con la cita asociada y deja la consulta «en curso»; la lista de **Consultas en curso** (arriba del módulo Consultas) permite continuarlas o descartarlas.
+- Requiere la migración `database/migraciones/015_consulta-en-curso_borradores.sql` (una base nueva ya la trae en `schema.sql`).
+
 ## Notificaciones y recordatorios (Ep5-Hu1)
 
 Todas las rutas exigen token; cada usuario solo ve y marca las suyas.
