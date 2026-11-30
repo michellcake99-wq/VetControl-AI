@@ -171,4 +171,19 @@ describe('Mascotas', () => {
         expect(login.status).toBe(403);   // el login existente responde "La cuenta está desactivada"
         expect((await carlos.get('/api/mascotas')).status).toBe(401); // su token anterior deja de servir
     });
+
+    test('solo el administrador reactiva un propietario; recupera cuenta y mascotas', async () => {
+        // (continúa del test anterior: el propietario 2 quedó desactivado)
+        expect((await vet.post('/api/propietarios/2/reactivar')).status).toBe(403);
+        expect((await ana.post('/api/propietarios/2/reactivar')).status).toBe(403);
+        const r = await admin.post('/api/propietarios/2/reactivar');
+        expect(r.status).toBe(200);
+        expect(r.body).toMatchObject({ id_propietario: 2, activo: true });
+        const login = await request(app).post('/api/auth/login').send({ correo: 'carlos@correo.com', contrasena: 'Vet12345' });
+        expect(login.status).toBe(200);
+        expect((await vet.get('/api/mascotas?id_propietario=2')).body.datos.length).toBeGreaterThan(0);
+        // ya activo -> 409; inexistente -> 404
+        expect((await admin.post('/api/propietarios/2/reactivar')).status).toBe(409);
+        expect((await admin.post('/api/propietarios/9999/reactivar')).status).toBe(404);
+    });
 });

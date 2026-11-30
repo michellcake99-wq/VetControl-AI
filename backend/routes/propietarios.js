@@ -17,6 +17,7 @@ router.post('/', personal, validar(esquemas.propietarioCrear), c.crear);
 router.get('/:id', id, c.obtener);
 router.put('/:id', id, validar(esquemas.propietarioActualizar), c.actualizar);
 router.delete('/:id', personal, id, c.desactivar);
+router.post('/:id/reactivar', permitirRoles('administrador'), id, c.reactivar);
 router.get('/:id/mascotas', id, c.mascotas);
 
 module.exports = router;
