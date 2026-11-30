@@ -199,6 +199,37 @@ async function generarRecordatoriosTratamientos(ahora = new Date()) {
     return { creados };
 }
 
+/**
+ * Avisa de inmediato al propietario de que el veterinario registró un tratamiento para su mascota.
+ * Los recordatorios de dosis (arriba) solo salen en las horas de toma posteriores a la receta, así que
+ * sin este aviso el propietario no recibiría nada hasta la siguiente dosis (hasta un día después).
+ */
+async function avisarTratamientoNuevo(idTratamiento) {
+    const { rows } = await query(
+        `SELECT t.id_tratamiento, t.medicamento, t.dosis, t.frecuencia, t.fecha_inicio, t.fecha_fin,
+                m.id_mascota, m.nombre AS mascota, p.id_usuario AS usuario_propietario
+           FROM tratamientos t
+           JOIN consultas c ON c.id_consulta = t.id_consulta
+           JOIN historias_clinicas h ON h.id_historia = c.id_historia
+           JOIN mascotas m ON m.id_mascota = h.id_mascota
+           JOIN propietarios p ON p.id_propietario = m.id_propietario
+          WHERE t.id_tratamiento = $1`,
+        [idTratamiento]
+    );
+    const t = rows[0];
+    if (!t) return;
+    const hoy = diaBogota(new Date());
+    const inicio = t.fecha_inicio > hoy ? `, desde el ${fechaDia(t.fecha_inicio)}` : '';
+    const fin = t.fecha_fin ? ` hasta el ${fechaDia(t.fecha_fin)}` : '';
+    await crearAviso(t.usuario_propietario, {
+        titulo: 'Nuevo tratamiento',
+        mensaje: `${t.mascota} tiene un nuevo tratamiento: ${t.medicamento}, ${t.dosis} (${t.frecuencia})${inicio}${fin}. Te avisaremos cada vez que toque una dosis.`,
+        enlace: `/mascotas/${t.id_mascota}/historia`,
+        idMascota: t.id_mascota,
+        idReferencia: t.id_tratamiento,
+    });
+}
+
 /** Si el tratamiento ya no está activo, se retiran los recordatorios que aún no se enviaron. */
 async function cancelarRecordatoriosTratamiento(idTratamiento) {
     await query(
@@ -278,4 +309,4 @@ async function procesarPendientes() {
 }
 
 module.exports = { crearAviso, sincronizarRecordatorioCita, sincronizarVacunasRelacionadas,
-    generarRecordatoriosTratamientos, cancelarRecordatoriosTratamiento, avisarCitaSolicitada, avisarCambioEstadoCita, procesarPendientes, sinRomper, formatoFecha };
+    generarRecordatoriosTratamientos, cancelarRecordatoriosTratamiento, avisarTratamientoNuevo, avisarCitaSolicitada, avisarCambioEstadoCita, procesarPendientes, sinRomper, formatoFecha };

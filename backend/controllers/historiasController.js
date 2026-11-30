@@ -1,19 +1,19 @@
 const { query, enTransaccion, construirInsert, construirUpdate } = require('../utils/baseDatos');
 const { ErrorHttp, noEncontrado, sinPermiso } = require('../utils/errores');
 const { paginar, respuestaPaginada } = require('../utils/paginacion');
-const { sinRomper, sincronizarVacunasRelacionadas, cancelarRecordatoriosTratamiento, sincronizarRecordatorioCita, avisarCambioEstadoCita } = require('../utils/notificaciones');
+const { sinRomper, sincronizarVacunasRelacionadas, cancelarRecordatoriosTratamiento, avisarTratamientoNuevo, sincronizarRecordatorioCita, avisarCambioEstadoCita } = require('../utils/notificaciones');
 const { esPersonal, obtenerMascotaAutorizada, obtenerHistoriaAutorizada } = require('../utils/acceso');
 
 const NOMBRE_VETERINARIO = `(SELECT u.nombre || ' ' || u.apellido FROM veterinarios v
-                            JOIN usuarios u ON u.id_usuario = v.id_usuario
-                            WHERE v.id_veterinario = c.id_veterinario) AS nombre_veterinario`;
+                              JOIN usuarios u ON u.id_usuario = v.id_usuario
+                             WHERE v.id_veterinario = c.id_veterinario) AS nombre_veterinario`;
 
 // Ep4-Hu1: datos de una vacuna aplicada + quién la aplicó + datos del catálogo
 const SELECT_VACUNA = `SELECT va.*,
         (SELECT u.nombre || ' ' || u.apellido FROM veterinarios v JOIN usuarios u ON u.id_usuario = v.id_usuario
-            WHERE v.id_veterinario = va.id_veterinario) AS nombre_veterinario,
+          WHERE v.id_veterinario = va.id_veterinario) AS nombre_veterinario,
         cv.especie AS especie_catalogo, cv.dias_refuerzo
-    FROM vacunas va LEFT JOIN catalogo_vacunas cv ON cv.id_catalogo = va.id_catalogo`;
+   FROM vacunas va LEFT JOIN catalogo_vacunas cv ON cv.id_catalogo = va.id_catalogo`;
 // Carné en orden cronológico (de la primera aplicación a la más reciente)
 const ORDEN_CARNE = 'ORDER BY va.fecha_aplicacion, va.id_vacuna';
 
@@ -275,6 +275,8 @@ async function crearTratamiento(req, res) {
     const consulta = await obtenerConsultaAutorizada(Number(req.params.id), req.usuario);
     const { text, values } = construirInsert('tratamientos', { ...req.body, id_consulta: consulta.id_consulta });
     const { rows } = await query(text, values);
+    // El propietario se entera en el momento (las dosis se recuerdan después, a su hora)
+    await sinRomper(() => avisarTratamientoNuevo(rows[0].id_tratamiento));
     res.status(201).json(rows[0]);
 }
 

@@ -112,9 +112,43 @@ test('llega a la campana del propietario y se envía por correo una sola vez', a
   const f = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true, status: 201 });
   await procesarPendientes();
   await procesarPendientes();
-  expect(f).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(f.mock.calls[0][1].body).subject).toBe('Recordatorio de tratamiento');
+  // Salen dos correos, cada uno una sola vez: el aviso de «Nuevo tratamiento» y el recordatorio de la dosis
+  const asuntos = f.mock.calls.map((c) => JSON.parse(c[1].body).subject).sort();
+  expect(asuntos).toEqual(['Nuevo tratamiento', 'Recordatorio de tratamiento']);
   delete process.env.BREVO_API_KEY;
   delete process.env.CORREO_REMITENTE;
   f.mockRestore();
+});
+
+
+describe('Aviso inmediato al registrar el tratamiento', () => {
+  test('el propietario recibe «Nuevo tratamiento» al instante, sin esperar la primera dosis', async () => {
+    const r = await vet.post(`/api/consultas/${idConsulta}/tratamientos`, {
+      medicamento: 'Meloxicam', dosis: '1 ml', frecuencia: 'cada 24 horas', fecha_inicio: hoy(),
+    });
+    expect(r.status).toBe(201);
+    const lista = (await ana.get('/api/notificaciones')).body.datos;
+    const aviso = lista.find((n) => n.titulo === 'Nuevo tratamiento');
+    expect(aviso).toBeTruthy();
+    expect(aviso.mensaje).toMatch(/Meloxicam, 1 ml \(cada 24 horas\)/);
+    expect(aviso.enlace).toMatch(/^\/mascotas\/\d+\/historia$/);
+    expect(aviso.leido).toBe(false);
+    expect((await ana.get('/api/notificaciones/no-leidas')).body.no_leidas).toBeGreaterThanOrEqual(1);
+  });
+
+  test('si el tratamiento empieza otro día, el aviso lo dice', async () => {
+    await vet.post(`/api/consultas/${idConsulta}/tratamientos`, {
+      medicamento: 'Omeprazol', dosis: '5 mg', frecuencia: 'diaria', fecha_inicio: diaMas(3),
+    });
+    const aviso = (await ana.get('/api/notificaciones')).body.datos.find((n) => /Omeprazol/.test(n.mensaje));
+    expect(aviso.mensaje).toMatch(/desde el/);
+  });
+
+  test('el veterinario no recibe ese aviso (es solo para el propietario)', async () => {
+    await vet.post(`/api/consultas/${idConsulta}/tratamientos`, {
+      medicamento: 'Prueba vet', dosis: '1', frecuencia: 'diaria', fecha_inicio: hoy(),
+    });
+    const lista = (await vet.get('/api/notificaciones')).body.datos;
+    expect(lista.find((n) => /Prueba vet/.test(n.mensaje))).toBeUndefined();
+  });
 });
