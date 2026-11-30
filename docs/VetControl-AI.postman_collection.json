@@ -708,14 +708,14 @@
           ]
         },
         {
-          "name": "Propietario intenta marcar la cita como atendida -> 403",
+          "name": "Estado inválido (programada) -> 400",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -725,7 +725,55 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenAna}}"
+                "value": "Bearer {{tokenVet}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"programada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "estado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atendida directo desde «solicitada» -> 409 (primero se confirma)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVet}}"
               },
               {
                 "key": "Content-Type",
@@ -756,14 +804,15 @@
           }
         },
         {
-          "name": "Estado inválido (programada) -> 400",
+          "name": "Veterinario confirma la cita (solicitada -> confirmada)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Confirmada', () => pm.expect(pm.response.json().estado).to.eql('confirmada'));"
                 ]
               }
             }
@@ -782,7 +831,55 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"estado\": \"programada\"\n}",
+              "raw": "{\n  \"estado\": \"confirmada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{idCita}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "citas",
+                "{{idCita}}",
+                "estado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Propietario intenta marcar la cita como atendida -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAna}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"atendida\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
