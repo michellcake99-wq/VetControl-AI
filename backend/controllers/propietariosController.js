@@ -128,6 +128,18 @@ async function desactivar(req, res) {
     res.status(204).end();
 }
 
+// POST /api/propietarios/:id/reactivar   (administrador) -> vuelve a activar la cuenta y sus mascotas
+async function reactivar(req, res) {
+    const id = Number(req.params.id);
+    const actual = await buscarPropietario(id);
+    if (actual.activo) throw new ErrorHttp(409, 'El propietario ya está activo');
+    await enTransaccion(async (cliente) => {
+        await cliente.query('UPDATE usuarios SET activo = TRUE WHERE id_usuario = $1', [actual.id_usuario]);
+        await cliente.query('UPDATE mascotas SET activo = TRUE WHERE id_propietario = $1', [id]);
+    });
+    res.json(await buscarPropietario(id));
+}
+
 // GET /api/propietarios/:id/mascotas
 async function mascotas(req, res) {
     const id = Number(req.params.id);
@@ -142,4 +154,4 @@ async function mascotas(req, res) {
     res.json(rows);
 }
 
-module.exports = { listar, obtener, perfil, crear, actualizar, desactivar, mascotas };
+module.exports = { listar, obtener, perfil, crear, actualizar, desactivar, reactivar, mascotas };

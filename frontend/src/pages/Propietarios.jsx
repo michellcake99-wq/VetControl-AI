@@ -8,15 +8,18 @@ import {
   PawPrint,
   Phone,
   Plus,
+  RotateCcw,
   Search,
   UserRoundX,
   Users,
   X,
 } from 'lucide-react';
 import { api } from '../services/api.js';
+import { rolActual } from '../utils/sesion.js';
 import Alerta from '../components/Alerta.jsx';
 import CargandoInline from '../components/CargandoInline.jsx';
 import FotoMascota from '../components/FotoMascota.jsx';
+import ModalConfirmar from '../components/ModalConfirmar.jsx';
 
 const POR_PAGINA = 24;
 // Colores del avatar con las iniciales (cada propietario siempre tiene el mismo)
@@ -49,6 +52,15 @@ export default function Propietarios() {
   const [texto, setTexto] = useState('');
   const [busqueda, setBusqueda] = useState('');
 
+  // Solo el administrador desactiva y reactiva cuentas de propietarios
+  const esAdmin = rolActual() === 'administrador';
+  const [verDesactivados, setVerDesactivados] = useState(false);
+  const [accion, setAccion] = useState(null); // { tipo: 'desactivar' | 'reactivar', propietario }
+  const [procesando, setProcesando] = useState(false);
+  const [mensajeAccion, setMensajeAccion] = useState('');
+  // Al cambiar este número se vuelve a pedir el listado
+  const [recargas, setRecargas] = useState(0);
+
   // Mascotas de cada propietario, cargadas al desplegar su tarjeta
   const [expandido, setExpandido] = useState(null);
   const [mascotasPorPropietario, setMascotasPorPropietario] = useState({});
@@ -73,6 +85,7 @@ export default function Propietarios() {
       limite: String(POR_PAGINA),
     });
     if (busqueda) parametros.set('q', busqueda);
+    if (verDesactivados) parametros.set('activo', 'false');
     api
       .get(`/propietarios?${parametros}`)
       .then((r) => {
@@ -96,7 +109,43 @@ export default function Propietarios() {
     return () => {
       cancelado = true;
     };
-  }, [busqueda, pagina]);
+  }, [busqueda, pagina, verDesactivados, recargas]);
+
+  function cambiarVista(desactivados) {
+    if (desactivados === verDesactivados) return;
+    setVerDesactivados(desactivados);
+    setCargando(true);
+    setPagina(1);
+    setExpandido(null);
+    setMensajeAccion('');
+    setError('');
+  }
+
+  async function confirmarAccion() {
+    if (!accion) return;
+    const { tipo, propietario: p } = accion;
+    setProcesando(true);
+    try {
+      if (tipo === 'desactivar') {
+        await api.delete(`/propietarios/${p.id_propietario}`);
+      } else {
+        await api.post(`/propietarios/${p.id_propietario}/reactivar`, {});
+      }
+      setMensajeAccion(
+        `${p.nombre} ${p.apellido} fue ${tipo === 'desactivar' ? 'desactivado/a' : 'reactivado/a'} correctamente.`
+      );
+      setError('');
+      setAccion(null);
+      setPagina(1);
+      setCargando(true);
+      setRecargas((n) => n + 1);
+    } catch (err) {
+      setAccion(null);
+      setError(err.message || `No se pudo ${tipo} al propietario`);
+    } finally {
+      setProcesando(false);
+    }
+  }
 
   async function alternarMascotas(idPropietario) {
     if (expandido === idPropietario) {
@@ -141,7 +190,7 @@ export default function Propietarios() {
         </Link>
       </div>
 
-      {!busqueda && !cargando && total > 0 && (
+      {!verDesactivados && !busqueda && !cargando && total > 0 && (
         <div className="resumen-propietarios">
           <div className="resumen-propietarios__dato">
             <span
@@ -186,6 +235,25 @@ export default function Propietarios() {
         </div>
       )}
 
+      {esAdmin && (
+        <div className="chips-estado" role="group" aria-label="Estado de la cuenta">
+          <button
+            type="button"
+            className={`chip-estado${!verDesactivados ? ' activo' : ''}`}
+            onClick={() => cambiarVista(false)}
+          >
+            Activos
+          </button>
+          <button
+            type="button"
+            className={`chip-estado${verDesactivados ? ' activo' : ''}`}
+            onClick={() => cambiarVista(true)}
+          >
+            Desactivados
+          </button>
+        </div>
+      )}
+
       <div className="buscador">
         <Search size={17} className="buscador__icono" aria-hidden="true" />
         <input
@@ -212,7 +280,7 @@ export default function Propietarios() {
         </p>
       )}
 
-      <Alerta tipo="exito">{mensajeExito}</Alerta>
+      <Alerta tipo="exito">{mensajeExito || mensajeAccion}</Alerta>
       <Alerta tipo="error">{error}</Alerta>
 
       {cargando && pagina === 1 ? (
@@ -225,7 +293,9 @@ export default function Propietarios() {
           <p className="texto-sec">
             {busqueda
               ? `No encontramos propietarios con «${busqueda}».`
-              : 'Todavía no hay propietarios registrados.'}
+              : verDesactivados
+                ? 'No hay propietarios desactivados.'
+                : 'Todavía no hay propietarios registrados.'}
           </p>
         </div>
       ) : (
@@ -259,7 +329,14 @@ export default function Propietarios() {
                         {p.tipo_documento} {p.numero_documento}
                       </span>
                     </div>
-                    {p.fecha_registro && (
+                    {verDesactivados ? (
+                      <span
+                        className="tarjeta-propietario__desde"
+                        title="Esta cuenta no puede iniciar sesión"
+                      >
+                        Desactivado
+                      </span>
+                    ) : p.fecha_registro && (
                       <span
                         className="tarjeta-propietario__desde"
                         title="Fecha de registro"
@@ -344,6 +421,33 @@ export default function Propietarios() {
                       )}
                     </div>
                   )}
+                  {esAdmin && (
+                    <footer className="tarjeta-propietario__acciones">
+                      {verDesactivados ? (
+                        <button
+                          type="button"
+                          className="boton boton--oscuro boton--peq"
+                          onClick={() =>
+                            setAccion({ tipo: 'reactivar', propietario: p })
+                          }
+                        >
+                          <RotateCcw size={14} aria-hidden="true" />
+                          Reactivar
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="boton boton--claro boton--peq boton--peligro-suave"
+                          onClick={() =>
+                            setAccion({ tipo: 'desactivar', propietario: p })
+                          }
+                        >
+                          <UserRoundX size={14} aria-hidden="true" />
+                          Desactivar
+                        </button>
+                      )}
+                    </footer>
+                  )}
                 </article>
               );
             })}
@@ -364,6 +468,30 @@ export default function Propietarios() {
             </button>
           )}
         </>
+      )}
+
+      {accion && (
+        <ModalConfirmar
+          titulo={
+            accion.tipo === 'desactivar'
+              ? `¿Desactivar a ${accion.propietario.nombre} ${accion.propietario.apellido}?`
+              : `¿Reactivar a ${accion.propietario.nombre} ${accion.propietario.apellido}?`
+          }
+          mensaje={
+            accion.tipo === 'desactivar'
+              ? 'No podrá iniciar sesión y sus mascotas también quedarán desactivadas. Su historial clínico se conserva y podrás reactivar la cuenta cuando quieras.'
+              : 'Podrá volver a iniciar sesión y todas sus mascotas volverán a estar activas.'
+          }
+          textoConfirmar={
+            accion.tipo === 'desactivar' ? 'Sí, desactivar' : 'Sí, reactivar'
+          }
+          claseConfirmar={
+            accion.tipo === 'desactivar' ? 'boton--peligro' : 'boton--oscuro'
+          }
+          confirmando={procesando}
+          onConfirmar={confirmarAccion}
+          onCancelar={() => !procesando && setAccion(null)}
+        />
       )}
     </section>
   );

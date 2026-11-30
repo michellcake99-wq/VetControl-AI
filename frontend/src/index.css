@@ -4740,3 +4740,33 @@ h3 {
   background: linear-gradient(90deg, #17323b 25%, #1f404b 50%, #17323b 75%);
   background-size: 200% 100%;
 }
+
+/* Propietarios: botones Desactivar / Reactivar (solo administrador) */
+.tarjeta-propietario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--c-borde);
+}
+.tarjeta-propietario__acciones .boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.boton--peligro-suave {
+  color: #b43c3c;
+  border-color: #e8bcbc;
+}
+.boton--peligro-suave:hover:not(:disabled) {
+  background: #fdeeee;
+}
+[data-tema='oscuro'] .boton--peligro-suave {
+  color: #ff9a9a;
+  border-color: #6b3434;
+}
+[data-tema='oscuro'] .boton--peligro-suave:hover:not(:disabled) {
+  background: #3a2222;
+}
+.chips-estado + .buscador {
+  margin-top: 12px;
+}
